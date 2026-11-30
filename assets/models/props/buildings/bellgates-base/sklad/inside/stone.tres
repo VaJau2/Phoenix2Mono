@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://damoljhinw80p"]
+
+[ext_resource type="Texture2D" uid="uid://dgpgme4omjhbf" path="res://assets/models/props/buildings/base-houses/kazarm/stone.png" id="1"]
+
+[resource]
+resource_name = "stone"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+roughness = 0.4
+texture_filter = 0

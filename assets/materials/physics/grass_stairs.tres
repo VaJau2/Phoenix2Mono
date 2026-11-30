@@ -1,0 +1,5 @@
+[gd_resource type="PhysicsMaterial" format=3 uid="uid://mof01otk2n6c"]
+
+[resource]
+friction = 60.0
+rough = true

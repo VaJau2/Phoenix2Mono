@@ -2,7 +2,7 @@ using System;
 using Godot;
 using Godot.Collections;
 
-public class PlayerSpawner : Spatial
+public partial class PlayerSpawner : Node3D
 {
     [Export]
     public int moneyCount;
@@ -13,20 +13,21 @@ public class PlayerSpawner : Spatial
 
     [Export]
     public string clothCode = "";
-
+    
     [Export] public bool checkSavedData = true;
     [Export] public bool checkSavedMoney = true;
     [Export] public bool spawningInside;
+    [Export] private bool spawnInReady = true;
     [Export] private bool deleteAfterSpawn = true;
 
     public bool loadStartItems = true;
 
     [Signal]
-    public delegate void Spawned();
+    public delegate void SpawnedEventHandler();
 
     public override void _Ready()
     {
-        InitSpawn();
+        if (spawnInReady) InitSpawn();
     }
 
     public void InitSpawn()
@@ -35,7 +36,7 @@ public class PlayerSpawner : Spatial
         path += GetRacePath();
 
         var playerPrefab = GD.Load<PackedScene>(path);
-        var newPlayer = (Player)playerPrefab.Instance();
+        var newPlayer = (Player)playerPrefab.Instantiate();
 
         SpawnPlayer(newPlayer);
     }
@@ -53,7 +54,7 @@ public class PlayerSpawner : Spatial
 
     private async void SpawnPlayer(Player player) 
     {
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GetParent().AddChild(player);
         player.GlobalTransform = GlobalTransform;
         player.Camera.Current = true;
@@ -72,7 +73,7 @@ public class PlayerSpawner : Spatial
                 var savedData = GetNodeOrNull<SaveNode>("/root/Main/SaveNode");
                 if (IsInstanceValid(savedData))
                 {
-                    if (checkSavedMoney && savedData.InventoryData.Contains("money"))
+                    if (checkSavedMoney && savedData.InventoryData.ContainsKey("money"))
                     {
                         var loadedMoney = savedData.InventoryData["money"].ToString();
                         player.Inventory.LoadMoney(loadedMoney);
@@ -109,6 +110,6 @@ public class PlayerSpawner : Spatial
             return;
         }
         
-        EmitSignal(nameof(Spawned));
+        EmitSignal(SignalName.Spawned);
     }
 }

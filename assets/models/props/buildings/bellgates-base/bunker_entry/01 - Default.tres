@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://by5pw47583r8r"]
+
+[ext_resource type="Texture2D" uid="uid://x6r1ko2xq6gr" path="res://assets/models/props/buildings/bellgates-base/bunker_entry/01 - Default_2.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://c58sbx6w038ye" path="res://assets/models/props/buildings/bellgates-base/bunker_entry/01 - Default.png" id="2"]
+
+[resource]
+resource_name = "01 - Default"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2")
+metallic = 1.0
+roughness = 0.858579
+emission_enabled = true
+normal_enabled = true
+normal_scale = 0.74
+normal_texture = ExtResource("1")
+texture_filter = 0

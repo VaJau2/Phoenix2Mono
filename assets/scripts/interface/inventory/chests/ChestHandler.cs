@@ -26,6 +26,9 @@ public class ChestHandler
     private readonly IChest chest;
     private Node chestNode;
     
+    public delegate void TakeItemHandler(string itemCode);
+    public event TakeItemHandler TakeItemEvent;
+    
     public ChestHandler(IChest chest)
     {
         this.chest = chest;
@@ -55,6 +58,11 @@ public class ChestHandler
             MoneyCount = random.RandiRange(0, items.maxMoneyCount);
         }
         return this;
+    }
+    
+    public void TakeItem(string itemCode)
+    {
+        TakeItemEvent?.Invoke(itemCode);
     }
 
     public ChestHandler LoadStartItems(
@@ -87,7 +95,7 @@ public class ChestHandler
     {
         return ItemCodes
             .Select(ItemJSON.GetItemData)
-            .Any(itemData => itemData.Contains("isBottle"));
+            .Any(itemData => itemData.ContainsKey("isBottle"));
     }
 
     public void Open()
@@ -120,14 +128,14 @@ public class ChestHandler
 
     public void LoadData(Dictionary data)
     {
-        if (!data.Contains("itemCodes")) return;
+        if (!data.ContainsKey("itemCodes")) return;
         
         Array newItemCodes = (Array) data["itemCodes"];
         Dictionary newAmmoCount = (Dictionary) data["ammoCount"];
         Dictionary newAmmoButtonNames = (Dictionary) data["ammoButtons"];
         Dictionary newItemPositions = (Dictionary) data["itemPositions"];
 
-        MoneyCount = Convert.ToInt32(data["moneyCount"]);
+        MoneyCount = data["moneyCount"].AsInt32();
         
         ItemCodes.Clear();
         foreach (string itemCode in newItemCodes)
@@ -138,16 +146,16 @@ public class ChestHandler
         AmmoCount.Clear();
         foreach (string key in newAmmoCount.Keys)
         {
-            AmmoCount.Add(key, Convert.ToInt32(newAmmoCount[key]));
+            AmmoCount.Add(key, newAmmoCount[key].AsInt32());
         }
         
         AmmoButtons.Clear();
         
         //текущая сцена во время загрузки данных еще не добавлена на уровень
-        var scene = chestNode.GetOwner<Node>();
         foreach (string key in newAmmoButtonNames.Keys)
         {
-            ItemIcon tempButton = (ItemIcon)Global.FindNodeInScene(scene, newAmmoButtonNames[key].ToString());
+            var path = $"/root/Main/Scene/canvas/inventory/helper/back/chestBack/items/{newAmmoButtonNames[key]}";
+            var tempButton = chestNode.GetNodeOrNull<ItemIcon>(path);
             AmmoButtons.Add(key, tempButton);
         }
         

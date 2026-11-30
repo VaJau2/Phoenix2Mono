@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bwybhrq41kxen"]
+
+[ext_resource type="Texture2D" uid="uid://qj6lx0bp5mgb" path="res://assets/textures/weapon/Rifle.png" id="1"]
+
+[resource]
+resource_name = "rifle"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

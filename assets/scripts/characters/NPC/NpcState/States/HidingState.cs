@@ -1,4 +1,4 @@
-﻿public class HidingState(
+﻿public partial class HidingState(
     NpcWeapons weapons,
     NpcCovers covers,
     NavigationMovingController movingController,
@@ -18,8 +18,14 @@
         }
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
+        if (tempNpc.tempVictim == null)
+        {
+            tempNpc.SetState(SetStateEnum.Idle);
+            return;
+        }
+        
         if (tempNpc.tempVictim.Health <= 0)
         {
             tempNpc.SetState(SetStateEnum.Idle);
@@ -29,7 +35,7 @@
         if (covers.InCover)
         {
             body?.LookAtTarget();
-            UpdateCoverTimer(delta);
+            UpdateCoverTimer((float)delta);
         }
         else
         {

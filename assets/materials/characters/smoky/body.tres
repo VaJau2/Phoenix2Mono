@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://3nsdtbvh7usj"]
+
+[ext_resource type="Texture2D" uid="uid://cw2dx8cpfr1qe" path="res://assets/textures/characters/smoky/body.png" id="1"]
+
+[resource]
+resource_name = "body"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

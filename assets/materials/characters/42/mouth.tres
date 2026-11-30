@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://l12dy0q1eltu"]
+
+[ext_resource type="Texture2D" uid="uid://c1xwb7kyvo040" path="res://assets/textures/characters/42/mouth/A.png" id="1"]
+
+[resource]
+resource_name = "mouth"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+texture_filter = 0

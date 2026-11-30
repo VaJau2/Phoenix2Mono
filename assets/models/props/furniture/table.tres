@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://xvycdiuce2di"]
+
+[ext_resource type="Texture2D" uid="uid://deqq13pwin2ps" path="res://assets/models/props/furniture/table.png" id="1"]
+
+[resource]
+resource_name = "table"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

@@ -4,7 +4,7 @@ using Godot.Collections;
 // скрипт взаимодействия с предметами
 //
 // TODO отрефакторить (выделить fov в отдельный класс)
-public class PlayerCamera : Camera
+public partial class PlayerCamera : Camera3D
 {
     private const float RAY_LENGTH = 8;
     private const float RAY_THIRD_LENGTH = 9;
@@ -26,7 +26,7 @@ public class PlayerCamera : Camera
     private Control loadingIcon;
     private AnimationPlayer loadingAnim;
 
-    private Node tempObject;
+    private IInteractable tempInteractable;
 
     private bool fovClosing;
     private Control eyePartUp;
@@ -36,10 +36,10 @@ public class PlayerCamera : Camera
     private bool isUpdating = true;
     private bool mayUseRay = true;
 
-    private RayCast tempRay => Player.RotationHelperThird.TempRay;
+    private RayCast3D tempRay => Player.RotationHelperThird.TempRay;
     
     private bool MayInteract => !interactionHint.Visible || !(closedTimer <= 0) ||
-                                tempObject is IInteractable { MayInteract: true };
+                                tempInteractable is { MayInteract: true };
     
     public override void _Ready()
     {
@@ -53,17 +53,17 @@ public class PlayerCamera : Camera
         
         loadingIcon = point.GetNode<Control>("loadingIcon");
         loadingAnim = loadingIcon.GetNode<AnimationPlayer>("anim");
-        if (!loadingAnim.IsConnected("animation_finished", this, nameof(HoldAnimationFinished)))
+        if (!loadingAnim.IsConnected("animation_finished", new Callable(this, nameof(HoldAnimationFinished))))
         {
-            loadingAnim.Connect("animation_finished", this, nameof(HoldAnimationFinished));
+            loadingAnim.Connect("animation_finished", new Callable(this, nameof(HoldAnimationFinished)));
         }
     }
     
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (!isUpdating) return;
 
-        UpdateFov(delta);
+        UpdateFov((float)delta);
         UpdateInteractionObject();
     }
 
@@ -79,7 +79,7 @@ public class PlayerCamera : Camera
         if (Player.ThirdView) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured) return;
         if (@event is not InputEventMouseButton mouseEv) return;
-        if (mouseEv.ButtonIndex == 2)
+        if (mouseEv.ButtonIndex == MouseButton.Right)
         {
             fovClosing = mouseEv.Pressed;
         }
@@ -89,7 +89,7 @@ public class PlayerCamera : Camera
     {
         if (animation != "load") return;
         
-        if (tempObject is IInteractableHoldSound)
+        if (tempInteractable is IInteractableHoldSound)
         {
             Player.GetAudi(true).Stop();
         }
@@ -113,10 +113,10 @@ public class PlayerCamera : Camera
         }
     }
     
-    public RayCast UseRay(float newDistance)
+    public RayCast3D UseRay(float newDistance)
     {
         tempRay.CollisionMask = 21; //слой 1, 3 и 5
-        tempRay.CastTo = new Vector3(0, 0, -newDistance);
+        tempRay.TargetPosition = new Vector3(0, 0, -newDistance);
         mayUseRay = false;
         return tempRay;
     }
@@ -125,7 +125,7 @@ public class PlayerCamera : Camera
     {
         float oldLength = Player.ThirdView ? RAY_THIRD_LENGTH : RAY_LENGTH;
         tempRay.CollisionMask = 21; //слой 1, 3 и 5
-        tempRay.CastTo = new Vector3(0, 0, -oldLength);
+        tempRay.TargetPosition = new Vector3(0, 0, -oldLength);
         tempRay.ForceRaycastUpdate();
         mayUseRay = true;
     }
@@ -155,21 +155,14 @@ public class PlayerCamera : Camera
     {
         if (closedTimer > 0) return;
         if (!mayUseRay) return;
+        if (!Player.MayMove) return;
 
-        tempObject = (Node)tempRay.GetCollider();
+        tempInteractable = GetTempObject();
 
-        if (mayUseRay && tempObject != null)
+        if (tempInteractable is { MayInteract: true })
         {
-            if (tempObject is PhysicalBone)
-            {
-                tempObject = tempObject.GetNode<Node>("../../../");
-            }
-            
-            if (tempObject is IInteractable { MayInteract: true } interactable)
-            {
-                ShowHint(interactable.InteractionHintCode);
-                return;
-            }
+            ShowHint(tempInteractable.InteractionHintCode);
+            return;
         }
         
         ReturnInteractionPoint();
@@ -179,6 +172,32 @@ public class PlayerCamera : Camera
         {
             Player.GetAudi(true).Stop();
         }
+    }
+
+    private IInteractable GetTempObject()
+    {
+        if (!mayUseRay) return null;
+        
+        var obj = (Node)tempRay.GetCollider();
+        
+        if (obj is PhysicalBone3D)
+        {
+            // путь к NPC
+            obj = obj.GetNode<Node>("../../../");
+        
+            // путь к PlayerDead
+            if (obj.Name == "player_body")
+            {
+                obj = obj.GetParent<Node>();
+            }
+        }
+        
+        if (obj is IInteractable interactable)
+        {
+            return interactable;
+        }
+
+        return null;
     }
     
     private void UpdateFov(float delta)
@@ -210,15 +229,15 @@ public class PlayerCamera : Camera
 
         if (eyesClosed)
         {
-            eyePartUp.RectPosition = SetRectY(eyePartUp.RectPosition, 0);
-            eyePartDown.RectPosition = SetRectY(eyePartDown.RectPosition, 0);
+            eyePartUp.Position = SetRectY(eyePartUp.Position, 0);
+            eyePartDown.Position = SetRectY(eyePartDown.Position, 0);
         }
         else if (fovClosing)
         {
             float closeFov = 42f;
 
             Dictionary armorProps = Player.Inventory.GetArmorProps();
-            if (armorProps.Contains("closeFov"))
+            if (armorProps.ContainsKey("closeFov"))
             {
                 closeFov = float.Parse(armorProps["closeFov"].ToString());
             }
@@ -228,19 +247,19 @@ public class PlayerCamera : Camera
                 Fov -= FOV_SPEED * delta;
             }
             
-            if (eyePartUp.RectPosition.y < -220)
+            if (eyePartUp.Position.Y < -220)
             {
-                eyePartUp.RectPosition = SetRectY(
-                    eyePartUp.RectPosition,
-                    eyePartUp.RectPosition.y + delta * EYE_PART_SPEED1
+                eyePartUp.Position = SetRectY(
+                    eyePartUp.Position,
+                    eyePartUp.Position.Y + delta * EYE_PART_SPEED1
                 );
             }
             
-            if (eyePartDown.RectPosition.y > 220)
+            if (eyePartDown.Position.Y > 220)
             {
-                eyePartDown.RectPosition = SetRectY(
-                    eyePartDown.RectPosition,
-                    eyePartDown.RectPosition.y - delta * EYE_PART_SPEED1
+                eyePartDown.Position = SetRectY(
+                    eyePartDown.Position,
+                    eyePartDown.Position.Y - delta * EYE_PART_SPEED1
                 );
             }
         }
@@ -251,19 +270,19 @@ public class PlayerCamera : Camera
                 Fov += FOV_SPEED * delta;
             }
 
-            if (eyePartUp.RectPosition.y > -650)
+            if (eyePartUp.Position.Y > -650)
             {
-                eyePartUp.RectPosition = SetRectY(
-                    eyePartUp.RectPosition,
-                    eyePartUp.RectPosition.y - delta * EYE_PART_SPEED2
+                eyePartUp.Position = SetRectY(
+                    eyePartUp.Position,
+                    eyePartUp.Position.Y - delta * EYE_PART_SPEED2
                 );
             }
             
-            if (eyePartDown.RectPosition.y < 650)
+            if (eyePartDown.Position.Y < 650)
             {
-                eyePartDown.RectPosition = SetRectY(
-                    eyePartDown.RectPosition,
-                    eyePartDown.RectPosition.y + delta * EYE_PART_SPEED2
+                eyePartDown.Position = SetRectY(
+                    eyePartDown.Position,
+                    eyePartDown.Position.Y + delta * EYE_PART_SPEED2
                 );
             }
         }
@@ -273,29 +292,34 @@ public class PlayerCamera : Camera
     {
         if (Input.IsActionJustPressed("use"))
         {
-            if (tempObject is IInteractableHold holdable)
+            if (!Player.MayMove) return;
+            
+            if (tempInteractable is IInteractableHold holdable)
             {
                 ShowLoadingIcon(holdable);
                         
-                if (tempObject is IInteractableHoldSound soundable)
+                if (tempInteractable is IInteractableHoldSound soundable)
                 {
                     PlayInteractionAudio(soundable.HoldingSound, true);
                 }
 
                 return;
             }
-           
-            InteractWithItem();
+            
+            if (tempInteractable is { MayInteract: true })
+            {
+                InteractWithItem();
+            }
         }
 
         if (Input.IsActionJustReleased("use"))
         {
-            if (tempObject is IInteractableHold)
+            if (tempInteractable is IInteractableHold)
             {
                 HideLoadingIcon();
             }
             
-            if (tempObject is IInteractableHoldSound)
+            if (tempInteractable is IInteractableHoldSound)
             {
                 Player.GetAudi(true).Stop();
             }
@@ -304,15 +328,12 @@ public class PlayerCamera : Camera
 
     private void InteractWithItem()
     {
-        if (tempObject is IInteractableUseSound soundable)
+        if (tempInteractable is IInteractableUseSound soundable)
         {
             PlayInteractionAudio(soundable.UseSound, false);
         }
         
-        if (tempObject is IInteractable interactable)
-        {
-            interactable.Interact(this);
-        }
+        tempInteractable?.Interact(this);
     }
     
     private void PlayInteractionAudio(AudioStream stream, bool holdingSound)
@@ -340,14 +361,14 @@ public class PlayerCamera : Camera
 
     private Vector2 SetRectY(Vector2 oldPosition, float newY) 
     {
-        oldPosition.y = newY;
+        oldPosition.Y = newY;
         return oldPosition;
     }
     
     private void ShowLoadingIcon(IInteractableHold holdable)
     {
         loadingIcon.Visible = true;
-        loadingAnim.PlaybackSpeed = holdable.HoldingAnimSpeed;
+        loadingAnim.SpeedScale = holdable.HoldingAnimSpeed;
         loadingAnim.Play("load");
     }
 

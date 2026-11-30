@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://0ytg7myr4tb5"]
+
+[ext_resource type="Texture2D" uid="uid://c3y7mfm47rm3b" path="res://assets/models/props/furniture/flower.png" id="1"]
+
+[resource]
+resource_name = "flower"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

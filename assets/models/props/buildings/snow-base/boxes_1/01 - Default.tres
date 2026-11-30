@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://tlgq38lx3cos"]
+
+[ext_resource type="Texture2D" uid="uid://o2tpu3ojf2qw" path="res://assets/models/props/buildings/snow-base/boxes_1/01 - Default_2.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://cb085h1djwoat" path="res://assets/models/props/buildings/snow-base/boxes_1/01 - Default.png" id="2"]
+
+[resource]
+resource_name = "01 - Default"
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2")
+metallic = 1.0
+roughness = 0.858579
+normal_enabled = true
+normal_scale = 0.69
+normal_texture = ExtResource("1")
+texture_filter = 0

@@ -2,7 +2,7 @@ using System;
 using Godot;
 using Godot.Collections;
 
-public class Messages : VBoxContainer, ISavable
+public partial class Messages : VBoxContainer, ISavable
 {
     public const float HINT_TIMER = 2.5f;
     private const string NONE_CODE = "none";
@@ -18,17 +18,17 @@ public class Messages : VBoxContainer, ISavable
     {
         if (global.player == null)
         {
-            await ToSignal(GetTree(), "idle_frame");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
         
         await global.ToTimer(time, null, true);
-        var tempA = label.GetColor("font_color").a;
+        var tempA = label.GetThemeColor("font_color").A;
         
         while (tempA > 0)
         {
             tempA -= 0.1f;
-            label.AddColorOverride("font_color", new Color(1, 1, 1, tempA));
-            label.AddColorOverride("font_color_shadow", new Color(0, 0, 0, tempA));
+            label.AddThemeColorOverride("font_color", new Color(1, 1, 1, tempA));
+            label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, tempA));
             await global.ToTimer(0.05f, null, true);
         }
 
@@ -39,19 +39,19 @@ public class Messages : VBoxContainer, ISavable
     {
         var tempLabel = new Label();
 
-        var tempA = tempLabel.Modulate.a;
+        var tempA = tempLabel.Modulate.A;
         var newColor = Global.Get().Settings.interfaceColor;
         tempLabel.Modulate = new Color(
-            newColor.r,
-            newColor.g,
-            newColor.b,
+            newColor.R,
+            newColor.G,
+            newColor.B,
             tempA
         );
 
-        tempLabel.Autowrap = true;
+        tempLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         tempLabel.Text = text;
         tempLabel.Theme = tempTheme;
-        tempLabel.Align = Label.AlignEnum.Left;
+        tempLabel.HorizontalAlignment = HorizontalAlignment.Left;
         AddChild(tempLabel);
         return tempLabel;
     }
@@ -141,7 +141,7 @@ public class Messages : VBoxContainer, ISavable
 
     public override void _Input(InputEvent @event)
     {
-        if (Input.IsActionJustPressed("task") && global.player.MayMove)
+        if (@event.IsActionPressed("task") && global.player.MayMove)
         {
             //задачи лежат в файле tasks.json
             var header = InterfaceLang.GetPhrase("tasks", "tasks", "tasksHeader");
@@ -170,12 +170,13 @@ public class Messages : VBoxContainer, ISavable
 
     public void LoadData(Dictionary data)
     {
-        var tasksCount = Convert.ToInt32(data["tasksCount"]);
+        if (!data.ContainsKey("tasksCount")) return;
+        var tasksCount = data["tasksCount"].AsInt32();
         currentTaskLinks.Clear();
         
         for (int i = 0; i < tasksCount; i++)
         {
-            if (data[$"task{i}"] != null)
+            if (!data[$"task{i}"].IsNull())
             {
                 currentTaskLinks.Add(data[$"task{i}"].ToString());
             }

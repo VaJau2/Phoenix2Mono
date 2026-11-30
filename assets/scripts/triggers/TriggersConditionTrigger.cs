@@ -4,7 +4,7 @@ using Godot.Collections;
 
 //триггер, который активирует другие триггеры
 //только если досчитает до счетчика собственных активаций
-public class TriggersConditionTrigger: ActivateOtherTrigger
+public partial class TriggersConditionTrigger: ActivateOtherTrigger
 {
     [Export] private int TriggersCount;
     [Export] private bool CheckPlayerEnterArea;
@@ -20,7 +20,7 @@ public class TriggersConditionTrigger: ActivateOtherTrigger
 
     public override void LoadData(Dictionary data)
     {
-        triggersCounter = Convert.ToInt32(data["triggersCount"]);
+        triggersCounter = data["triggersCount"].AsInt32();
         base.LoadData(data);
     }
 

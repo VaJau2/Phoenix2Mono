@@ -1,6 +1,6 @@
 ﻿using Godot;
 
-public abstract class AbstractNpcState : Node
+public abstract partial class AbstractNpcState : Node
 {
     protected NPC tempNpc;
 
@@ -11,6 +11,10 @@ public abstract class AbstractNpcState : Node
 
     public virtual void Disable()
     {
-        QueueFree();
+        if (IsInstanceValid(this))
+        {
+            SetProcess(false);
+            QueueFree();
+        }
     }
 }

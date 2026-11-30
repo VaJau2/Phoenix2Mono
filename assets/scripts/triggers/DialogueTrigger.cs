@@ -2,7 +2,7 @@ using System;
 using Godot;
 using Godot.Collections;
 
-public class DialogueTrigger : TriggerBase
+public partial class DialogueTrigger : TriggerBase
 {
     [Export] public bool onlyChangeCode;
     [Export] public string npcPath;
@@ -13,16 +13,18 @@ public class DialogueTrigger : TriggerBase
     [Export] public NodePath afterDialoguePointPath;
     [Export] public float dialogueStartTimer;
     
-    // По-умолчанию движок ставит тут "Null", т.е. не меняет диалоги непися
-    // Если нужно, чтобы коды очищались, нужно стереть "Null"
-    [Export] public string otherDialogueCode;
-    [Export] private string otherSubtitleCode;
+    // "Null" — триггер не меняет диалоги непися; чтобы очистить коды, стереть "Null" (otherDialogueCode = "")
+    // Не null по умолчанию: Godot 4 выбрасывает пустую строку из сцены, и очистка пропадала (B-38)
+    public const string KeepCode = "Null";
+    
+    [Export] public string otherDialogueCode = KeepCode;
+    [Export] private string otherSubtitleCode = KeepCode;
 
     private bool isPlayerHere;
     private bool isNPCHere;
     
-    private Spatial startPoint;
-    private Spatial afterDialoguePoint;
+    private Node3D startPoint;
+    private Node3D afterDialoguePoint;
 
     private DialogueMenu dialogueMenu;
     private Subtitles subtitles;
@@ -39,20 +41,20 @@ public class DialogueTrigger : TriggerBase
 
         if (dialogueStartPointPath != null)
         {
-            startPoint = GetNode<Spatial>(dialogueStartPointPath);
+            startPoint = GetNode<Node3D>(dialogueStartPointPath);
         }
 
         if (afterDialoguePointPath != null)
         {
-            afterDialoguePoint = GetNode<Spatial>(afterDialoguePointPath);
+            afterDialoguePoint = GetNode<Node3D>(afterDialoguePointPath);
         }
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (tempTimer > 0)
         {
-            tempTimer -= delta;
+            tempTimer -= (float)delta;
             return;
         }
 
@@ -98,12 +100,12 @@ public class DialogueTrigger : TriggerBase
 
     private void ChangeNpcCode()
     {
-        if (otherDialogueCode != null)
+        if (otherDialogueCode != null && otherDialogueCode != KeepCode)
         {
             npc.dialogueCode = otherDialogueCode;
         }
 
-        if (otherSubtitleCode != null)
+        if (otherSubtitleCode != null && otherSubtitleCode != KeepCode)
         {
             npc.subtitlesCode = otherSubtitleCode;
         }
@@ -134,9 +136,9 @@ public class DialogueTrigger : TriggerBase
         if (startPoint != null)
         {
             npc.SetFollowTarget(null);
-            npc.SetNewStartPos(startPoint.GlobalTransform.origin);
+            npc.SetNewStartPos(startPoint.GlobalTransform.Origin);
             npc.myStartRot = startPoint.Rotation;
-            await ToSignal(npc, nameof(Character.IsCame));
+            await ToSignal(npc, Character.SignalName.IsCame);
         }
         
         step = 2;
@@ -155,14 +157,14 @@ public class DialogueTrigger : TriggerBase
         if (goToPlayer)
         {
             npc.SetFollowTarget(Global.Get().player);
-            await ToSignal(npc, nameof(Character.IsCame));
+            await ToSignal(npc, Character.SignalName.IsCame);
             npc.SetFollowTarget(null);
 
             var player = Global.Get().player;
             if (player.IsTalking)
             {
-                await ToSignal(dialogueMenu, nameof(DialogueMenu.FinishTalking));
-                await ToSignal(GetTree(), "idle_frame");
+                await ToSignal(dialogueMenu, DialogueMenu.SignalName.FinishTalking);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
         
@@ -188,7 +190,7 @@ public class DialogueTrigger : TriggerBase
 
         if (afterDialoguePoint != null)
         {
-            npc.SetNewStartPos(afterDialoguePoint.GlobalTransform.origin);
+            npc.SetNewStartPos(afterDialoguePoint.GlobalTransform.Origin);
             npc.myStartRot = afterDialoguePoint.Rotation;
         }
     }
@@ -205,12 +207,12 @@ public class DialogueTrigger : TriggerBase
     {
         base.LoadData(data);
         
-        if (data.Contains("tempTimer"))
+        if (data.ContainsKey("tempTimer"))
         {
-            tempTimer = Convert.ToSingle(data["tempTimer"]);
+            tempTimer = data["tempTimer"].AsSingle();
         }
         
-        step = Convert.ToInt16(data["step"]);
+        step = data["step"].AsInt16();
         if (step > 0)
         {
             _on_activate_trigger();

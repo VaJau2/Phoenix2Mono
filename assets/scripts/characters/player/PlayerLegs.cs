@@ -1,24 +1,23 @@
 using Godot;
 using System.Collections.Generic;
 
-public class PlayerLegs : Node
+public partial class PlayerLegs : Node
 {
     const int BACK_INCREASE = 2;
 
     const float BACK_HIT_ANGLE = 60;
-
-    //Player player;
+    
     Global global;
 
     AudioStreamPlayer audi;
-    AudioStreamSample tryHit;
-    AudioStreamSample hit;
+    AudioStreamWav tryHit;
+    AudioStreamWav hit;
 
-    Dictionary<string, AudioStreamSample> materalSounds;
+    Dictionary<string, AudioStreamWav> materalSounds;
     bool tempFront;
 
-    List<PhysicsBody> frontObjects;
-    List<PhysicsBody> backObjects;
+    List<PhysicsBody3D> frontObjects;
+    List<PhysicsBody3D> backObjects;
 
     private Player Player => global.player;
 
@@ -27,15 +26,15 @@ public class PlayerLegs : Node
         global = Global.Get();
         audi = GetNode<AudioStreamPlayer>("../../sound/audi_hitted");
 
-        tryHit = GD.Load<AudioStreamSample>("res://assets/audio/enemies/SwordTryHit.wav");
-        hit = GD.Load<AudioStreamSample>("res://assets/audio/flying/PegasusHit.wav");
+        tryHit = GD.Load<AudioStreamWav>("res://assets/audio/enemies/SwordTryHit.wav");
+        hit = GD.Load<AudioStreamWav>("res://assets/audio/flying/PegasusHit.wav");
 
         string matPath = "res://assets/audio/guns/legHits/";
-        materalSounds = new Dictionary<string, AudioStreamSample>()
+        materalSounds = new Dictionary<string, AudioStreamWav>()
         {
-            { "fence", GD.Load<AudioStreamSample>(matPath + "fence_hit.wav") },
-            { "stone", GD.Load<AudioStreamSample>(matPath + "stone_hit.wav") },
-            { "wood", GD.Load<AudioStreamSample>(matPath + "wood_hit.wav") },
+            { "fence", GD.Load<AudioStreamWav>(matPath + "fence_hit.wav") },
+            { "stone", GD.Load<AudioStreamWav>(matPath + "stone_hit.wav") },
+            { "wood", GD.Load<AudioStreamWav>(matPath + "wood_hit.wav") },
         };
 
         frontObjects = [];
@@ -54,7 +53,7 @@ public class PlayerLegs : Node
     }
 
 
-    private void HandleVictim(PhysicsBody victim, int damage)
+    private void HandleVictim(PhysicsBody3D victim, int damage)
     {
         if (!IsInstanceValid(victim)) return;
 
@@ -65,7 +64,7 @@ public class PlayerLegs : Node
         }
         else
         {
-            if (victim is StaticBody body && body.PhysicsMaterialOverride != null)
+            if (victim is StaticBody3D body && body.PhysicsMaterialOverride != null)
             {
                 var friction = body.PhysicsMaterialOverride.Friction;
                 var materialName = MatNames.GetMatName(friction);
@@ -120,14 +119,14 @@ public class PlayerLegs : Node
 
         if (tempFront)
         {
-            foreach (PhysicsBody victim in frontObjects)
+            foreach (PhysicsBody3D victim in frontObjects)
             {
                 HandleVictim(victim, damage);
             }
         }
         else
         {
-            foreach (PhysicsBody victim in backObjects)
+            foreach (PhysicsBody3D victim in backObjects)
             {
                 HandleVictim(victim, damage);
             }
@@ -141,23 +140,18 @@ public class PlayerLegs : Node
         Player.SetMayMove(true);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (Player == null) return;
 
-        bool playerRunningFlying = false;
-
-        switch (global.playerRace)
+        //по типу игрока, а не по global.playerRace: при загрузке сохранения с другой расой
+        //раса меняется раньше, чем удаляется старый игрок
+        bool playerRunningFlying = Player switch
         {
-            case Race.Pegasus:
-                var pegasus = Player as Player_Pegasus;
-                playerRunningFlying = pegasus.IsFlying;
-                break;
-            case Race.Earthpony:
-                var earthpony = Player as Player_Earthpony;
-                playerRunningFlying = earthpony.IsRunning;
-                break;
-        }
+            Player_Pegasus pegasus => pegasus.IsFlying,
+            Player_Earthpony earthpony => earthpony.IsRunning,
+            _ => false
+        };
 
         if (!Player.IsHitting && Player.MayMove && !playerRunningFlying)
         {
@@ -170,19 +164,22 @@ public class PlayerLegs : Node
         }
     }
 
-    public void FrontAreaBodyEntered(PhysicsBody body)
+    //аргумент — Node, а не Node3D: у кнопок-триггеров (StaticBody3D со скриптом от TriggerBase : Node)
+    //C#-объект не Node3D, и приведение к Node3D до вызова метода падает с InvalidCastException
+    public void FrontAreaBodyEntered(Node node)
     {
-        if (body is Player) return;
+        //сигнал присылает любое тело, включая GridMap — он не PhysicsBody3D
+        if (node is not PhysicsBody3D body || body is Player) return;
 
-        if (body is StaticBody or Character)
+        if (body is StaticBody3D or Character)
         {
             frontObjects.Add(body);
         }
     }
 
-    public void FrontAreaBodyExited(PhysicsBody body)
+    public void FrontAreaBodyExited(Node node)
     {
-        if (body is Player) return;
+        if (node is not PhysicsBody3D body || body is Player) return;
 
         if (frontObjects.Contains(body))
         {
@@ -190,19 +187,20 @@ public class PlayerLegs : Node
         }
     }
 
-    public void BackAreaBodyEntered(PhysicsBody body)
+    public void BackAreaBodyEntered(Node node)
     {
-        if (body is Player) return;
+        //сигнал присылает любое тело, включая GridMap — он не PhysicsBody3D
+        if (node is not PhysicsBody3D body || body is Player) return;
 
-        if (body is StaticBody or Character)
+        if (body is StaticBody3D or Character)
         {
             backObjects.Add(body);
         }
     }
 
-    public void BackAreaBodyExited(PhysicsBody body)
+    public void BackAreaBodyExited(Node node)
     {
-        if (body is Player) return;
+        if (node is not PhysicsBody3D body || body is Player) return;
 
         if (backObjects.Contains(body))
         {

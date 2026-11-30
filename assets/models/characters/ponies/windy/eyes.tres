@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dekkc8bt38c4f"]
+
+[ext_resource type="Texture2D" uid="uid://qfbmjbi0roqt" path="res://assets/textures/characters/windy/eyes/neitral/0.png" id="1"]
+
+[resource]
+resource_name = "eyes"
+transparency = 1
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 1, 1, 0.231373)
+albedo_texture = ExtResource("1")
+emission_enabled = true
+emission = Color(0.12549, 0.223529, 0.227451, 1)
+texture_filter = 0

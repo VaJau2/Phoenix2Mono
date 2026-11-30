@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bcsfvi2x0kntx"]
+
+[ext_resource type="Texture2D" uid="uid://dv6jfviw45au5" path="res://assets/models/props/furniture/mainframe.png" id="1"]
+
+[resource]
+resource_name = "mainframe"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+roughness = 0.4
+emission_enabled = true
+texture_filter = 0

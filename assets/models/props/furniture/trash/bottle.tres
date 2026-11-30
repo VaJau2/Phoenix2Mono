@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://k1tm5gorp3x8"]
+
+[resource]
+resource_name = "bottle"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+roughness = 0.4
+emission_enabled = true
+texture_filter = 0

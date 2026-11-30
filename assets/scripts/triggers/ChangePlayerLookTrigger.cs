@@ -1,30 +1,29 @@
 using System;
+using System.CodeDom.Compiler;
 using Godot;
 using Godot.Collections;
 
-public class ChangePlayerLookTrigger : ActivateOtherTrigger
+public partial class ChangePlayerLookTrigger : ActivateOtherTrigger
 { 
     [Export] private NodePath targetPath;
-    private Spatial target;
+    private Node3D target;
 
     private Player player => Global.Get().player;
     
     public override void _Ready()
     {
-        target = GetNode<Spatial>(targetPath);
+        target = GetNode<Node3D>(targetPath);
         SetProcess(false);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (player == null) return;
         
         var headRotation = GetHeadRotationToTarget();
         var animTree = player.GetNode<AnimationTree>("player_body/animTree");
         var headBlend = (Vector2) animTree.Get("parameters/BlendSpace2D/blend_position");
-        
-        SetValueTo(ref headBlend.x, headRotation.x, delta * 4);
-        SetValueTo(ref headBlend.y, headRotation.y, delta * 4);
+        headBlend = headBlend.MoveToward(headRotation, (float)delta * 2);
         animTree.Set("parameters/BlendSpace2D/blend_position", headBlend);
     }
     
@@ -43,12 +42,12 @@ public class ChangePlayerLookTrigger : ActivateOtherTrigger
     
     private Vector2 GetHeadRotationToTarget()
     {
-        var forward = -player.GlobalTransform.basis.z;
+        var forward = -player.GlobalTransform.Basis.Z;
         var dir = GetDirToTarget();
         var angle = forward.AngleTo(dir);
-        var diffY = target.GlobalTranslation.y - player.GlobalTranslation.y;
+        var diffY = target.GlobalPosition.Y - player.GlobalPosition.Y;
         
-        if (player.GlobalTransform.basis.x.Dot(dir) < 0)
+        if (player.GlobalTransform.Basis.X.Dot(dir) < 0)
         {
             angle = -angle;
         }
@@ -58,25 +57,9 @@ public class ChangePlayerLookTrigger : ActivateOtherTrigger
     
     private Vector3 GetDirToTarget()
     {
-        var targetDirPos = target.GlobalTranslation;
-        targetDirPos.y = player.GlobalTranslation.y;
-        return targetDirPos - player.GlobalTranslation;
-    }
-    
-    private void SetValueTo(ref float value, float to, float delta)
-    {
-        if (value > to + 0.05f)
-        {
-            value -= delta;
-        }
-        else if (value < to - 0.05f)
-        {
-            value += delta;
-        }
-        else
-        {
-            value = to;
-        }
+        var targetDirPos = target.GlobalPosition;
+        targetDirPos.Y = player.GlobalPosition.Y;
+        return targetDirPos - player.GlobalPosition;
     }
     
     public override Dictionary GetSaveData()
@@ -90,9 +73,9 @@ public class ChangePlayerLookTrigger : ActivateOtherTrigger
     {
         base.LoadData(data);
         
-        if (!data.Contains("isProcessing")) return;
+        if (!data.ContainsKey("isProcessing")) return;
         
-        if (Convert.ToBoolean(data["isProcessing"]))
+        if (data["isProcessing"].AsBool())
         {
             SetActive(true);
         }

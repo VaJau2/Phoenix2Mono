@@ -1,9 +1,9 @@
-[gd_resource type="SpatialMaterial" load_steps=2 format=2]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cljmrplbccok4"]
 
-[ext_resource path="res://assets/textures/props/plants/tree.png" type="Texture" id=1]
+[ext_resource type="Texture2D" uid="uid://0q0l12ts6hd0" path="res://assets/textures/props/plants/tree.png" id="1"]
 
 [resource]
 render_priority = 4
-flags_transparent = true
-params_depth_draw_mode = 3
-albedo_texture = ExtResource( 1 )
+transparency = 4
+albedo_texture = ExtResource("1")
+texture_filter = 0

@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://duohcxk64pqmv"]
+
+[ext_resource type="Texture2D" uid="uid://dfp416h81d0gh" path="res://assets/textures/props/furniture/sofa.png" id="1"]
+
+[resource]
+resource_name = "sofa"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.4
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

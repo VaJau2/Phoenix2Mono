@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bi6ad4kqw5d1j"]
+
+[ext_resource type="Texture2D" uid="uid://df2yc4ruya4l5" path="res://assets/textures/enemies/bodyArmor.png" id="1"]
+
+[resource]
+resource_name = "mask"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.19
+metallic_specular = 0.38
+roughness = 0.95
+emission_enabled = true
+texture_filter = 0

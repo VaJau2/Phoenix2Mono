@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://v6vs4oayqusc"]
+
+[ext_resource type="Texture2D" uid="uid://dau7suju2xk8b" path="res://assets/models/characters/ponies/misterious_stranger/bodyArmor.png" id="1"]
+
+[resource]
+resource_name = "bodyArmor"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

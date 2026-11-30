@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://kciugoa1mjls"]
+
+[ext_resource type="Texture2D" uid="uid://ct1suvqujfas1" path="res://assets/models/props/vehicles/Pontiac/Pontiac__nmap.tga" id="1"]
+[ext_resource type="Texture2D" uid="uid://dotsi04fbo5os" path="res://assets/models/props/vehicles/Pontiac/Pontiac__color.tga" id="2"]
+
+[resource]
+resource_name = "01 - Default"
+cull_mode = 2
+albedo_texture = ExtResource("2")
+metallic = 0.5
+roughness = 0.5
+emission_enabled = true
+normal_enabled = true
+normal_scale = 0.7
+normal_texture = ExtResource("1")
+texture_filter = 0

@@ -1,6 +1,6 @@
 ﻿using Godot;
 
-public class WeaponShellSpawner : Spatial
+public partial class WeaponShellSpawner : Node3D
 {
     [Export]
     public PackedScene shellPrefab;
@@ -22,11 +22,11 @@ public class WeaponShellSpawner : Spatial
         SetProcess(false);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (timer > 0)
         {
-            timer -= delta;
+            timer -= (float)delta;
         }
         else
         {
@@ -37,15 +37,32 @@ public class WeaponShellSpawner : Spatial
 
     private void Spawn()
     {
-        if (shellPrefab.Instance() is WeaponShell shell)
+        if (shellPrefab.Instantiate() is WeaponShell shell)
         {
             shell.Name = "Created_" + shell.Name;
+            //гильза появляется внутри коллизии стрелка — без исключения движение персонажа
+            //выталкивает его из гильзы (в Godot 4 игрока сдвигало вбок при каждом выстреле)
+            var shooter = GetShooter();
+            if (shooter != null)
+            {
+                shell.AddCollisionExceptionWith(shooter);
+            }
             GetNode<Node>("/root/Main/Scene").AddChild(shell);
-            shell.GlobalTransform = Global.SetNewOrigin(shell.GlobalTransform, GlobalTransform.origin);
-            shell.Rotation = GlobalTransform.basis.GetEuler();
+            shell.GlobalTransform = Global.SetNewOrigin(shell.GlobalTransform, GlobalTransform.Origin);
+            shell.Rotation = GlobalTransform.Basis.GetEuler();
 
-            var dir = shell.Transform.basis.Xform(forceDirection);
-            shell.AddCentralForce(dir * 950);
+            var dir = shell.Transform.Basis * forceDirection;
+            shell.ApplyCentralForce(dir * 950);
         }
+    }
+
+    private Character GetShooter()
+    {
+        for (var node = GetParent(); node != null; node = node.GetParent())
+        {
+            if (node is Character character) return character;
+        }
+
+        return null;
     }
 }

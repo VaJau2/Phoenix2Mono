@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dd8p3ude67xg7"]
+
+[ext_resource type="Texture2D" uid="uid://dl6hk55a7swki" path="res://assets/models/props/buildings/snow-base/transp_lift/01 - Default.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://okypijmjuho8" path="res://assets/models/props/buildings/snow-base/transp_lift/01 - Default_2.png" id="2"]
+
+[resource]
+resource_name = "01 - Default"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+metallic = 1.0
+roughness = 0.858579
+emission_enabled = true
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2")
+texture_filter = 0

@@ -34,7 +34,7 @@ public abstract class InventoryMode
 
     public ItemIcon tempButton { get; private set; }
     public Dictionary tempItemData { get; private set; }
-    public Array<ItemIcon> itemButtons {get;} = new Array<ItemIcon>();
+    public Array<ItemIcon> inventoryButtons {get;} = new Array<ItemIcon>();
     
     //key = key, value = button
     protected Dictionary<string, Label> labels = new Dictionary<string, Label>();
@@ -55,15 +55,15 @@ public abstract class InventoryMode
 
         foreach(object button in menu.GetNode<Control>("helper/back/items").GetChildren()) 
         {
-            itemButtons.Add(button as ItemIcon); 
+            inventoryButtons.Add(button as ItemIcon); 
         }
         
         if (!menu.menuLoaded && Global.Get().playerRace != Race.Earthpony) 
         {
             for(int i = 0; i < 5; i++) 
             {
-                itemButtons[itemButtons.Count - 1].QueueFree();
-                itemButtons.RemoveAt(itemButtons.Count - 1);
+                inventoryButtons[inventoryButtons.Count - 1].QueueFree();
+                inventoryButtons.RemoveAt(inventoryButtons.Count - 1);
             }
             menu.menuLoaded = true;
         }
@@ -93,27 +93,27 @@ public abstract class InventoryMode
         useHandler = new UseHandler(menu, this, bindsHandler);
         bagSpawner = new BagSpawner();
         
-        if (!anim.IsConnected("animation_finished", menu, nameof(InventoryMenu.OpenAnimFinished)))
+        if (!anim.IsConnected("animation_finished", new Callable(menu, nameof(InventoryMenu.OpenAnimFinished))))
         {
-            anim.Connect("animation_finished", menu, nameof(InventoryMenu.OpenAnimFinished));
+            anim.Connect("animation_finished", new Callable(menu, nameof(InventoryMenu.OpenAnimFinished)));
         }
     }
     
     public ItemIcon FindButtonWithItem(string itemCode)
     {
-        return itemButtons.FirstOrDefault(button => button.myItemCode == itemCode);
+        return inventoryButtons.FirstOrDefault(button => button.myItemCode == itemCode);
     }
     
     public ItemIcon FindButtonWithItemByFirstLetters(string firstLetters)
     {
-        return itemButtons.FirstOrDefault(button =>
+        return inventoryButtons.FirstOrDefault(button =>
             button.myItemCode != null && button.myItemCode.StartsWith(firstLetters)
         );
     }
 
     public int SameItemCount(string itemCode)
     {
-        return itemButtons.Count(inventoryButton => inventoryButton.myItemCode == itemCode);
+        return inventoryButtons.Count(inventoryButton => inventoryButton.myItemCode == itemCode);
     }
 
     public void LoadItemButtons(Array<string> newItems, Dictionary<string, int> ammo)
@@ -132,7 +132,7 @@ public abstract class InventoryMode
     
     public ItemIcon FirstEmptyButton
     {
-        get { return itemButtons.FirstOrDefault(button => button.myItemCode == null); }
+        get { return inventoryButtons.FirstOrDefault(button => button.myItemCode == null); }
     }
 
     public ItemIcon AddNewItem(string itemCode) 
@@ -186,9 +186,11 @@ public abstract class InventoryMode
 
     public void UseTempItem()
     {
+        if (tempButton == null) return;
+        
         if (!tempButton.isInventoryIcon)
         {
-            player.EmitSignal(nameof(Player.TakeItem), tempButton.myItemCode);
+            player.EmitSignal(Player.SignalName.TakeItem, tempButton.myItemCode);
         }
         
         useHandler.HideLoadingIcon();
@@ -198,7 +200,7 @@ public abstract class InventoryMode
     //грузим подсказки по управлению предметом
     protected virtual void LoadControlHint(bool isInventoryIcon)
     {
-        var type = (ItemType)tempItemData["type"];
+        var type = (ItemType)(int)tempItemData["type"];
         ControlText[] controlTexts;
 
         switch (type)
@@ -289,7 +291,7 @@ public abstract class InventoryMode
         Dictionary itemPropNames = InterfaceLang.GetPhrasesSection("inventory", "itemProps");
         foreach(string prop in itemProps.Keys) 
         {
-            if (itemPropNames.Contains(prop)) 
+            if (itemPropNames.ContainsKey(prop)) 
             {
                 // игнор требований силовой брони, дабы её инфа поместилась в меню инвентаря
                 if (tempButton.myItemCode is "powerArmor" && (prop is "checkHasItem" or "onlyForEarthponies")) 
@@ -315,8 +317,8 @@ public abstract class InventoryMode
     public bool CheckMouseInButton(Control button) 
     {
         var mouse = button.GetLocalMousePosition();
-        return mouse.x >= 0 && mouse.x <= button.RectSize.x 
-            && mouse.y >= 0 && mouse.y <= button.RectSize.y;
+        return mouse.X >= 0 && mouse.X <= button.Size.X 
+            && mouse.Y >= 0 && mouse.Y <= button.Size.Y;
     }
 
     public virtual void ChangeItemButtons(ItemIcon oldButton, ItemIcon newButton)
@@ -357,37 +359,80 @@ public abstract class InventoryMode
         }
     }
 
+    protected virtual void WearDraggedItem(ItemIcon button)
+    {
+        useHandler.WearTempItem(button);
+    }
+    
     protected virtual void CheckDragItem()
     {
-        var itemType = (ItemType)tempItemData["type"];
+        var itemType = (ItemType)(int)tempItemData["type"];
 
+        //если надеваем предмет через драггинг
         switch (itemType)
         {
             case ItemType.weapon when CheckMouseInButton(useHandler.weaponButton):
-                useHandler.WearTempItem(useHandler.weaponButton); return;
+                WearDraggedItem(useHandler.weaponButton);
+                return;
+            
             case ItemType.armor when CheckMouseInButton(useHandler.armorButton):
-                useHandler.WearTempItem(useHandler.armorButton); return;
+                WearDraggedItem(useHandler.armorButton);
+                return;
+            
             case ItemType.artifact when CheckMouseInButton(useHandler.artifactButton):
-                useHandler.WearTempItem(useHandler.artifactButton); return;
+                WearDraggedItem(useHandler.artifactButton);
+                return;
         }
 
-        foreach (var otherButton in itemButtons)
+        var dragInButton = GetDragInButton();
+        if (dragInButton == null) return;
+        
+        //если в слоте что-то лежит, и игрок перетаскивает вещь из экипировочных кнопок в инвентарь
+        if (dragInButton.myItemCode != null 
+            && !inventoryButtons.Contains(tempButton) 
+            && inventoryButtons.Contains(dragInButton))
         {
-            var buttonControl = (Control)otherButton;
-            if (tempButton == otherButton || !CheckMouseInButton(buttonControl)) continue;
-            if (IsUnwearingItem(itemType))
+            //получаем тип предмета, который уже лежит в сундуке
+            var otherItemData = ItemJSON.GetItemData(dragInButton.myItemCode);
+            var otherItemType = (ItemType)(int)otherItemData["type"];
+            
+            if (itemType == otherItemType && otherItemType is ItemType.weapon or ItemType.armor or ItemType.artifact)
             {
-                if (!useHandler.CanTakeItemOff()) return;
                 inventory.UnwearItem(tempButton.myItemCode);
+                inventory.WearItem(dragInButton.myItemCode);
+                
+                ChangeItemButtons(tempButton, dragInButton);
+                SetTempButton(dragInButton, false);
+                dragIcon.SetIcon(null);
+                return;
             }
 
-            ChangeItemButtons(tempButton, otherButton);
-            SetTempButton(otherButton, false);
-            dragIcon.SetIcon(null);
+            inventory.ItemsMessage("slotIsBusy");
+            return;
         }
+        
+        if (IsUnwearingItem(itemType))
+        {
+            if (!useHandler.CanTakeItemOff()) return;
+            inventory.UnwearItem(tempButton.myItemCode);
+        }
+
+        ChangeItemButtons(tempButton, dragInButton);
+        SetTempButton(dragInButton, false);
+        dragIcon.SetIcon(null);
     }
 
-    private bool IsUnwearingItem(ItemType itemType)
+    private ItemIcon GetDragInButton()
+    {
+        return (from otherButton in inventoryButtons
+                let buttonControl = (Control)otherButton
+                where CheckMouseInButton(buttonControl)
+                      && tempButton != otherButton
+                select otherButton)
+            .FirstOrDefault();
+    }
+
+    protected bool IsUnwearingItem(ItemType itemType)
     {
         return (itemType == ItemType.weapon && tempButton == useHandler.weaponButton)
         || (itemType == ItemType.armor && tempButton == useHandler.armorButton)
@@ -455,15 +500,15 @@ public abstract class InventoryMode
     
     private void FinishDragging()
     {
-        tempButton?.SetIcon((StreamTexture) dragIcon.Texture);
+        tempButton?.SetIcon((CompressedTexture2D) dragIcon.Texture);
         dragIcon.SetIcon(null);
-        dragIcon.RectGlobalPosition = Vector2.Zero;
+        dragIcon.GlobalPosition = Vector2.Zero;
         isDragging = false;
     }
 
     protected bool UpdateDragging(InputEvent @event)
     {
-        var itemType = (ItemType)tempItemData["type"];
+        var itemType = (ItemType)(int)tempItemData["type"];
 
         if (Input.IsActionJustPressed("ui_click"))
         {
@@ -485,13 +530,13 @@ public abstract class InventoryMode
                     useHandler.HideLoadingIcon();
 
                     dragIcon.SetIcon(tempButton.GetIcon());
-                    dragIcon.RectGlobalPosition = tempButton.RectGlobalPosition;
+                    dragIcon.GlobalPosition = tempButton.GlobalPosition;
 
                     tempButton.SetIcon(null);
                     isDragging = true;
                 }
 
-                dragIcon.RectGlobalPosition = tempButton.GetGlobalMousePosition() - dragIconOffset;
+                dragIcon.GlobalPosition = tempButton.GetGlobalMousePosition() - dragIconOffset;
             }
             else
             {
@@ -523,6 +568,8 @@ public abstract class InventoryMode
         return false;
     }
 
+    // проверка на начало перемещения
+    // без этого малейшее движение мыши будет сбивать использование через зажим
     protected bool IsMouseOutsideDeadZone()
     {
         var mousePos = menu.GetGlobalMousePosition();
@@ -540,7 +587,7 @@ public abstract class InventoryMode
         
         var updateMenu = true;
         
-        foreach (var itemButton in itemButtons)
+        foreach (var itemButton in inventoryButtons)
         {
             itemButton.OnModalClosed(updateMenu);
             
@@ -559,7 +606,7 @@ public abstract class InventoryMode
 
         for (var i = 0; i < 10; i++)
         {
-            if (Input.IsKeyPressed(48 + i) && menu.bindedButtons.Keys.Contains(i))
+            if (Input.IsKeyPressed((Key)(48 + i)) && menu.bindedButtons.Keys.Contains(i))
             {
                 SetTempButton(menu.bindedButtons[i], false);
                 useHandler.UseTempItem();
@@ -569,7 +616,7 @@ public abstract class InventoryMode
 
     private void CheckAutoheal()
     {
-        if (!Godot.Object.IsInstanceValid(player)) return;
+        if (!GodotObject.IsInstanceValid(player)) return;
         if (!Input.IsActionJustPressed("autoheal") || !player.MayMove) return;
         if (player.Health == player.HealthMax) 
         {
@@ -577,11 +624,11 @@ public abstract class InventoryMode
             return;
         }
 
-        foreach (var newTempButton in itemButtons)
+        foreach (var newTempButton in inventoryButtons)
         {
             if (newTempButton.myItemCode == null) continue;
             SetTempButton(newTempButton);
-            if (tempButton.myItemCode != "healPotion" && (ItemType)tempItemData["type"] != ItemType.food) continue;
+            if (tempButton.myItemCode != "healPotion" && (ItemType)(int)tempItemData["type"] != ItemType.food) continue;
             useHandler.UseTempItem();
             return;
         }

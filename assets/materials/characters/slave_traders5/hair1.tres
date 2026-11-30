@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bqwt1cux3s7sd"]
+
+[resource]
+resource_name = "coat"
+cull_mode = 2
+albedo_color = Color(0.843137, 0.627451, 0.258824, 1)
+emission_enabled = true
+texture_filter = 0

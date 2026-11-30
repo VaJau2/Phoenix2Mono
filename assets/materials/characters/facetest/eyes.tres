@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dffa7xx5bjtu0"]
+
+[ext_resource type="Texture2D" uid="uid://cy50dpmo2bla6" path="res://assets/textures/characters/facetest/eyes/neitral/0.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

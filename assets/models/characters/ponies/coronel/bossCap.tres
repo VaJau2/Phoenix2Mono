@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bgs6u2yuttop5"]
+
+[ext_resource type="Texture2D" uid="uid://dooiu24yspodh" path="res://assets/models/characters/bossCap.png" id="1"]
+
+[resource]
+resource_name = "bossCap"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

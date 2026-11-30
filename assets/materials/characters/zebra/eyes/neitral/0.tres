@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://csvhdqr3q4s4n"]
+
+[ext_resource type="Texture2D" uid="uid://u3ol1jegu2v3" path="res://assets/materials/characters/zebra/eyes/neitral/test.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

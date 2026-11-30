@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c6wdcbk3wo3cw"]
+
+[resource]
+resource_name = "bottle"
+cull_mode = 2
+roughness = 0.4
+emission_enabled = true
+texture_filter = 0

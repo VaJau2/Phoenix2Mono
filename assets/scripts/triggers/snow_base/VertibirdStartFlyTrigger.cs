@@ -2,18 +2,18 @@ using System;
 using Godot;
 using Godot.Collections;
 
-public class VertibirdStartFlyTrigger : TriggerBase
+public partial class VertibirdStartFlyTrigger : TriggerBase
 {
     private float animTimer = 19f;
     [Export] private NodePath VertibirdPath;
-    private Spatial Vertibird;
+    private Node3D Vertibird;
     private AnimationPlayer anim;
     private AudioStreamPlayer3D audi;
     private int step;
 
     public override void _Ready()
     {
-        Vertibird = GetNode<Spatial>(VertibirdPath);
+        Vertibird = GetNode<Node3D>(VertibirdPath);
         anim = Vertibird.GetNode<AnimationPlayer>("anim");
         audi = Vertibird.GetNode<AudioStreamPlayer3D>("Box001/audi");
         SetProcess(false);
@@ -41,19 +41,19 @@ public class VertibirdStartFlyTrigger : TriggerBase
     public override void LoadData(Dictionary data)
     {
         base.LoadData(data);
-        step = Convert.ToInt32(data["step"]);
+        step = data["step"].AsInt32();
         if (step <= 1) return;
         
-        float animTime = Convert.ToSingle(data["animTime"]);
+        float animTime = data["animTime"].AsSingle();
         anim.Play("fly");
         anim.Seek(animTime);
 
-        float audiTime = Convert.ToSingle(data["audiTime"]);
+        float audiTime = data["audiTime"].AsSingle();
         audi.Play(audiTime);
 
-        if (data.Contains("animTimer"))
+        if (data.ContainsKey("animTimer"))
         {
-            animTimer = Convert.ToSingle(data["animTimer"]);
+            animTimer = data["animTimer"].AsSingle();
         }
         
         _on_activate_trigger();
@@ -71,11 +71,11 @@ public class VertibirdStartFlyTrigger : TriggerBase
         SetProcess(true);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (animTimer > 0)
         {
-            animTimer -= delta;
+            animTimer -= (float)delta;
         }
         else
         {

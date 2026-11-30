@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dgyq63k16b7r7"]
+
+[ext_resource type="Texture2D" uid="uid://d2kbh4dpqcltk" path="res://assets/textures/characters/goldenblood/body.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

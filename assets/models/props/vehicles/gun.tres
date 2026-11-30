@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dkvaguo8eml2f"]
+
+[resource]
+resource_name = "gun"
+cull_mode = 2
+albedo_color = Color(0.0659914, 0.0733268, 0.0542317, 1)
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

@@ -1,6 +1,6 @@
 using Godot;
 
-public class MenuBase : Control
+public partial class MenuBase : Control
 {
     Global global = Global.Get();
     public string menuName = "mainMenu";
@@ -49,14 +49,38 @@ public class MenuBase : Control
             item.AddToGroup("color_loaded");
         }
             
-        float tempA = item.Modulate.a;
+        float tempA = item.Modulate.A;
         Color newColor = Global.Get().Settings.interfaceColor;
         item.Modulate = new Color (
-            newColor.r,
-            newColor.g,
-            newColor.b,
+            newColor.R,
+            newColor.G,
+            newColor.B,
             tempA
         );
+
+        LoadPopupColor(item, newColor);
+    }
+
+    //в Godot 4 выпадающий список (OptionButton/MenuButton) — отдельное окно, Modulate родителя
+    //на него не действует (в Godot 3 он был дочерним элементом и красился вместе с меню).
+    //Содержимое окна красится через CanvasModulate
+    private static void LoadPopupColor(CanvasItem item, Color color)
+    {
+        PopupMenu popup = item switch
+        {
+            OptionButton optionButton => optionButton.GetPopup(),
+            MenuButton menuButton => menuButton.GetPopup(),
+            _ => null
+        };
+        if (popup == null) return;
+
+        var canvasModulate = popup.GetNodeOrNull<CanvasModulate>("interfaceColor");
+        if (canvasModulate == null)
+        {
+            canvasModulate = new CanvasModulate { Name = "interfaceColor" };
+            popup.AddChild(canvasModulate);
+        }
+        canvasModulate.Color = new Color(color.R, color.G, color.B);
     }
 
     public virtual void SetMenuVisible(bool animate = false)
@@ -72,10 +96,10 @@ public class MenuBase : Control
 
     private async void ChangeDownLabel() 
     {
-        downLabel.PercentVisible = 0;
-        while(downLabel.PercentVisible < 1) 
+        downLabel.VisibleRatio = 0;
+        while(downLabel.VisibleRatio < 1) 
         {
-            downLabel.PercentVisible += 0.1f;
+            downLabel.VisibleRatio += 0.1f;
             await global.ToTimer(0.01f, this, true);
         }
     }
@@ -115,11 +139,11 @@ public class MenuBase : Control
         downLabel.Text = downAdded ? "_" : "";
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (downLabelTimer > 0) 
         {
-            downLabelTimer -= delta;
+            downLabelTimer -= (float)delta;
         } 
         else 
         {

@@ -5,7 +5,7 @@ using Array = Godot.Collections.Array;
 
 //класс используется неписями-торговцами (пнями и роботоми)
 //по сути, вытащенный за скобки общий функционал торговли
-public class NpcTrading: Node, ISavable, ITrader
+public partial class NpcTrading: Node, ISavable, ITrader
 {
     [Export]
     public int moneyCount {get; set;}   
@@ -47,7 +47,7 @@ public class NpcTrading: Node, ISavable, ITrader
             
             tempMode.SetTrader(this);
             MenuManager.TryToOpenMenu(menu);
-            menu.Connect("MenuIsClosed", this, nameof(StopTrading));
+            menu.Connect("MenuIsClosed", new Callable(this, nameof(StopTrading)));
             isTrading = true;
         }
     }
@@ -55,7 +55,7 @@ public class NpcTrading: Node, ISavable, ITrader
     public void StopTrading()
     {
         isTrading = false;
-        menu.Disconnect("MenuIsClosed", this, nameof(StopTrading));
+        menu.Disconnect("MenuIsClosed", new Callable(this, nameof(StopTrading)));
     }
 
     private void LoadTradingData()
@@ -88,7 +88,7 @@ public class NpcTrading: Node, ISavable, ITrader
         Dictionary newAmmoButtonNames = (Dictionary) data["ammoButtons"];
         Dictionary newItemPositions = (Dictionary) data["itemPositions"];
 
-        moneyCount = Convert.ToInt32(data["moneyCount"]);
+        moneyCount = data["moneyCount"].AsInt32();
         
         itemCodes.Clear();
         foreach (string itemCode in newItemCodes)
@@ -99,16 +99,16 @@ public class NpcTrading: Node, ISavable, ITrader
         ammoCount.Clear();
         foreach (string key in newAmmoCount.Keys)
         {
-            ammoCount.Add(key, Convert.ToInt32(newAmmoCount[key]));
+            ammoCount.Add(key, newAmmoCount[key].AsInt32());
         }
         
         ammoButtons.Clear();
         
         //текущая сцена во время загрузки данных еще не добавлена на уровень
-        var scene = GetOwner<Node>();
         foreach (string key in newAmmoButtonNames.Keys)
         {
-            ItemIcon tempButton = (ItemIcon)Global.FindNodeInScene(scene, newAmmoButtonNames[key].ToString());
+            var path = $"/root/Main/Scene/canvas/inventory/helper/back/tradeBack/items/{newAmmoButtonNames[key]}";
+            var tempButton = GetNodeOrNull<ItemIcon>(path);
             ammoButtons.Add(key, tempButton);
         }
         

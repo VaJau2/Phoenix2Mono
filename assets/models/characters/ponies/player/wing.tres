@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://btftcmyiuqgqw"]
+
+[resource]
+resource_name = "wing"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+roughness = 0.5
+texture_filter = 0

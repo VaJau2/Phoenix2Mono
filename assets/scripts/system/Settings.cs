@@ -78,13 +78,13 @@ public class Settings
     {
         shadows = settingNum;
         var tempShadowSetting = shadowSettings[settingNum];
-        root.ShadowAtlasSize = tempShadowSetting;
+        root.PositionalShadowAtlasSize = tempShadowSetting;
     }
 
     public void SetFullscreen(bool on)
     {
         fullscreen = on;
-        OS.WindowFullscreen = on;
+        DisplayServer.WindowSetMode(on ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
     }
 
     public Settings(Node node) {
@@ -97,9 +97,9 @@ public class Settings
         var config = new ConfigFile();
         config.SetValue("controls", "mouse_sensivity", mouseSensivity);
         foreach(string action in controlActions) {
-            var actions = InputMap.GetActionList(action);
+            var actions = InputMap.ActionGetEvents(action);
             var keyAction = actions[0] as InputEventKey;
-            var key = OS.GetScancodeString(keyAction.Scancode);
+            var key = KeyNames.GetName(keyAction.Keycode);
             config.SetValue("controls", action, key);
         }
         config.SetValue("screen", "distance", distance);
@@ -107,9 +107,9 @@ public class Settings
         config.SetValue("screen", "fullscreen", fullscreen);
         config.SetValue("screen", "cameraAngle", cameraAngle);
         config.SetValue("screen", "language", InterfaceLang.GetLang());
-        var screenSize = OS.WindowSize;
-        config.SetValue("screen", "width", screenSize.x);
-        config.SetValue("screen", "height", screenSize.y);
+        var screenSize = DisplayServer.WindowGetSize();
+        config.SetValue("screen", "width", screenSize.X);
+        config.SetValue("screen", "height", screenSize.Y);
         config.SetValue("screen", "color", interfaceColor);
 
         config.SetValue("audio", "sound_volume", soundVolume);
@@ -134,9 +134,11 @@ public class Settings
             mouseSensivity = (float)config.GetValue("controls", "mouse_sensivity");
             foreach(string action in controlActions) {
                 string key = config.GetValue("controls", action).ToString();
-                var keyCode = (uint)OS.FindScancodeFromString(key);
+                var keyCode = KeyNames.FromName(key);
+                //нераспознанная клавиша (пустая или неизвестное название) — остаётся клавиша по умолчанию из проекта
+                if (keyCode == Key.None) continue;
                 var newEvent = new InputEventKey();
-                newEvent.Scancode = keyCode;
+                newEvent.Keycode = keyCode;
 
                 InputMap.ActionEraseEvents(action);
                 InputMap.ActionAddEvent(action, newEvent);
@@ -150,9 +152,9 @@ public class Settings
             cameraAngle = (bool)config.GetValue("screen", "cameraAngle");
             InterfaceLang.LoadLanguage(config.GetValue("screen", "language").ToString());
             var screenSize = new Vector2();
-            screenSize.x = (float)config.GetValue("screen", "width");
-            screenSize.y = (float)config.GetValue("screen", "height");
-            OS.WindowSize = screenSize;
+            screenSize.X = (float)config.GetValue("screen", "width");
+            screenSize.Y = (float)config.GetValue("screen", "height");
+            DisplayServer.WindowSetSize((Vector2I)screenSize);
 
             interfaceColor = (Color)config.GetValue("screen", "color");
 

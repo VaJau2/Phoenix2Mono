@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-public class MainMenu : MenuBase
+public partial class MainMenu : MenuBase
 {
     Global global = Global.Get();
     MenuAudi audi;
@@ -13,7 +13,6 @@ public class MainMenu : MenuBase
     Control changeRaceMenu;
     LoadMenu loadMenu;
     TestingLevelsMenu testingLevelsMenu;
-    Control aboutMenu;
 
     Control chooseLanguage;
     Control label5;
@@ -23,13 +22,8 @@ public class MainMenu : MenuBase
     Button startButton;
     Button loadButton;
     Button settingsButton;
-    Button aboutButton;
     Button exitButton;
     Button testingButton;
-
-    Label aboutPage;
-    Label aboutLabel;
-    Button aboutBack;
 
     Label autosavePage;
     Label autosaveHeader;
@@ -51,7 +45,7 @@ public class MainMenu : MenuBase
     private Button modalOk;
 
     [Signal]
-    public delegate void labelChanged();
+    public delegate void labelChangedEventHandler();
 
     private void LoadMenu()
     {
@@ -64,14 +58,8 @@ public class MainMenu : MenuBase
         startButton = GetNode<Button>("start");
         loadButton = GetNode<Button>("load");
         settingsButton = GetNode<Button>("settings");
-        aboutButton = GetNode<Button>("about");
         exitButton = GetNode<Button>("exit");
         testingButton = GetNode<Button>("testing");
-
-        aboutMenu = GetNode<Control>("About");
-        aboutPage = GetNode<Label>("About/page_label");
-        aboutLabel = GetNode<Label>("About/about_label");
-        aboutBack = GetNode<Button>("About/back");
 
         autosaveMenu = GetNode<Control>("ChooseAutosaveName");
         autosavePage = autosaveMenu.GetNode<Label>("page_label");
@@ -104,7 +92,7 @@ public class MainMenu : MenuBase
         settingsMenu = GetNode<SettingsMenu>("../SettingsMenu");
 
         var raceStr = Global.RaceToString(global.playerRace);
-        var bgPicRes = GD.Load<StreamTexture>("res://assets/textures/interface/bg_pic/bg_" + raceStr + ".png");
+        var bgPicRes = GD.Load<CompressedTexture2D>("res://assets/textures/interface/bg_pic/bg_" + raceStr + ".png");
 
         var bgPic = GetNode<TextureRect>("bgPony");
         bgPic.Texture = bgPicRes;
@@ -117,13 +105,13 @@ public class MainMenu : MenuBase
 
     private async void ChangeLabel(Label label) 
     {
-        label.PercentVisible = 0;
-        while(label.PercentVisible < 1) 
+        label.VisibleRatio = 0;
+        while(label.VisibleRatio < 1) 
         {
-            label.PercentVisible += 0.1f;
+            label.VisibleRatio += 0.1f;
             await global.ToTimer(0.05f, this);
         }
-        EmitSignal(nameof(labelChanged));
+        EmitSignal(SignalName.labelChanged);
     }
 
     public override void LoadInterfaceLanguage()
@@ -132,7 +120,6 @@ public class MainMenu : MenuBase
         startButton.Text = GetMenuText("start");
         loadButton.Text = GetMenuText("load");
         settingsButton.Text = GetMenuText("settings");
-        aboutButton.Text = GetMenuText("about");
         exitButton.Text = GetMenuText("exit");
         testingButton.Text = GetMenuText("testing");
         
@@ -141,13 +128,6 @@ public class MainMenu : MenuBase
         modalOk.Text = InterfaceLang.GetPhrase("saveloadMenu", "modal", "ok");
         loadMenu.LoadInterfaceLanguage();
         testingLevelsMenu.LoadInterfaceLanguage();
-    }
-
-    private void LoadAboutLanguage()
-    {
-        aboutPage.Text = GetMenuText("page", "about");
-        aboutLabel.Text = GetMenuText("label", "about");
-        aboutBack.Text = GetMenuText("back");
     }
 
     private void LoadChooseAutosaveLanguage()
@@ -200,12 +180,12 @@ public class MainMenu : MenuBase
             pageLabel.Text = GetMenuText("page");
             ChangeLabel(pageLabel);
 
-            while(backgroundRect.Color.a > 0) {
+            while(backgroundRect.Color.A > 0) {
                 backgroundRect.Color = new Color(
                     0, 0, 0,
-                    backgroundRect.Color.a - 0.1f
+                    backgroundRect.Color.A - 0.1f
                 );
-                await ToSignal(GetTree(), "idle_frame");
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
         else
@@ -223,22 +203,19 @@ public class MainMenu : MenuBase
         startButton.Visible = true;
         loadButton.Visible = true;
         settingsButton.Visible = true;
-        aboutButton.Visible = true;
         exitButton.Visible = true;
         testingButton.Visible = OS.IsDebugBuild();
     }
 
     private static Race GetRaceFromSave(string fileName)
     {
-        var saveFile = new File();
         var filePath = $"user://saves/{SaveMenu.GetLikeLatinString(fileName)}.sav";
-        saveFile.OpenCompressed(filePath, File.ModeFlags.Read);
+        using var saveFile = FileAccess.OpenCompressed(filePath, FileAccess.ModeFlags.Read);
         for (int i = 0; i < 4; i++)
         {
             saveFile.GetLine();
         }
         Race race = Global.RaceFromString(saveFile.GetLine());
-        saveFile.Close();
         return race;
     }
 
@@ -315,13 +292,6 @@ public class MainMenu : MenuBase
         SoundClick();
         settingsMenu.OpenMenu(this);
     }
-
-    public void _on_about_pressed()
-    {
-        LoadAboutLanguage();
-        SoundClick();
-        aboutMenu.Visible = true;
-    }
     
     public void _on_testing_pressed()
     {
@@ -341,7 +311,6 @@ public class MainMenu : MenuBase
         else
         {
             continueButton.Visible = Global.saveFilesArray.Count > 0;
-            aboutMenu.Visible = false;
             autosaveMenu.Visible = false;
             loadMenu.Visible = false;
             testingLevelsMenu.Visible = false;

@@ -4,30 +4,35 @@ using Godot.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-public class PhoenixSystem : Node, ISavable
+public partial class PhoenixSystem : Node, ISavable
 {
+    [Export] private NodePath onDeathTriggerPath;
+    [Export] private NodePath roomPath;
+    [Export] private Godot.Collections.Array<NodePath> cloneFlasksPaths;
+    
     public bool CloneWokeUp;
     
-    [Export] private NodePath roomPath;
     private Room room;
-    
-    [Export] private List<NodePath> cloneFlasksPaths;
-    private readonly List<CloneFlask> cloneFlasks = [];
-    private int cloneNumber;
-    
-    private CloneFlaskTrigger cloneFlaskTrigger;
-    private PlayerDeathManager deathManager;
     private RoomManager roomManager;
     
+    private int cloneNumber;
+    private readonly List<CloneFlask> cloneFlasks = [];
+    private CloneFlaskTrigger cloneFlaskTrigger;
+    private PlayerDeathManager deathManager;
+    private PlayerSpawner playerSpawner;
+    
+    private LevelsLoader levelsLoader;
+    
     [Signal]
-    public delegate void CloneAwake();
+    public delegate void CloneAwakeEventHandler();
 
     public override void _Ready()
     {
-        roomManager = GetNode<RoomManager>("/root/Main/Scene/rooms");
         room = GetNode<Room>(roomPath);
-        
+        roomManager = GetNode<RoomManager>("/root/Main/Scene/rooms");
         cloneFlaskTrigger = GetNode<CloneFlaskTrigger>("Clone Flask Trigger");
+        playerSpawner = GetNode<PlayerSpawner>("/root/Main/Scene/PlayerSpawner");
+        levelsLoader = GetNode<LevelsLoader>("/root/Main");
         
         foreach (var cloneFlask in cloneFlasksPaths.Select(GetNodeOrNull<CloneFlask>))
         {
@@ -35,48 +40,120 @@ public class PhoenixSystem : Node, ISavable
         }
 
         cloneNumber = cloneFlasks.Count - 1;
-
-        var levelsLoader = GetNode<LevelsLoader>("/root/Main");
-        levelsLoader.Connect(nameof(LevelsLoader.SaveDataLoaded), this, nameof(OnSaveDataLoaded));
+        
+        levelsLoader.Connect(LevelsLoader.SignalName.SaveDataLoaded, new Callable(this, nameof(OnSaveDataLoaded)));
     }
 
     private async void OnSaveDataLoaded()
     {
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
         if (CloneWokeUp)
         {
-            deathManager = Global.Get().player.DeathManager;
-            deathManager.permanentDeath = cloneFlasks.Count < 1;
+            playerSpawner.InitSpawn();
             
-            if (deathManager.permanentDeath) return;
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             
-            deathManager.Connect(nameof(PlayerDeathManager.CloneDie), this, nameof(OnCloneDie));
+            var player = Global.Get().player;
+            levelsLoader.LoadObjectData(player.Name);
+            
+            deathManager = player.DeathManager;
+            deathManager.PermanentDeath = cloneFlasks.Count < 1;
+            InitDeathTrigger();
+            
+            if (deathManager.PermanentDeath) return;
+            
+            deathManager.Connect(PlayerDeathManager.SignalName.CloneDie, new Callable(this, nameof(OnCloneDie)));
         }
         else StartCloning();
+    }
+
+    private void InitDeathTrigger()
+    {
+        if (onDeathTriggerPath == null) return;
+        
+        var deathTrigger = GetNodeOrNull<TriggerBase>(onDeathTriggerPath);
+
+        if (deathTrigger == null) return;
+        
+        deathManager.OnDeathTrigger = deathTrigger;
     }
     
     private void OnCloneDie()
     {
-        var oldPlayer = Global.Get().player;
+        var player = deathManager.GetParent<Player>();
+        DeletePlayer(player);
+        CreateDeadBody(player);
+        StartCloning();
+    }
+
+    private static void DeletePlayer(Player player)
+    {
         Global.Get().player = null;
+        player.Body.DetachFromPlayer();
         
-        foreach (Node node in oldPlayer.GetChildren())
+        foreach (Node node in player.GetChildren())
         {
             if (node.Name == "player_body") continue;
             node.SetProcess(false);
             node.QueueFree();
         }
+    }
 
-        oldPlayer.Body.DetachFromPlayer();
-        oldPlayer.SetScript(null);
+    private void CreateDeadBody(Player player)
+    {
+        Array<string> playerItems = [];
+
+        var weapon = player.Inventory.weapon;
+        if (!string.IsNullOrEmpty(weapon))
+        {
+            playerItems.Add(weapon);
+        }
         
-        StartCloning();
+        var cloth = player.Inventory.cloth;
+        if (cloth != "empty")
+        {
+            playerItems.Add(cloth);
+        }
+
+        var artifact = player.Inventory.artifact;
+        if (!string.IsNullOrEmpty(artifact))
+        {
+            playerItems.Add(artifact);
+        }
+        
+        foreach (var itemButton in player.Inventory.menu.mode.inventoryButtons)
+        {
+            playerItems.Add(itemButton.myItemCode);
+        }
+        
+        var playerPath = player.GetPath();
+        var playerDeadScript = ResourceLoader.Load("res://assets/scripts/characters/player/PlayerDead.cs");
+        player.SetScript(playerDeadScript);
+        
+        var playerDead = GetNode<PlayerDead>(playerPath);
+        playerDead.Name = $"Created_Player_{cloneNumber}";
+        playerDead._Ready();
+        playerDead.Set(
+            Global.Get().playerRace, 
+            player.Inventory.cloth,
+            player.Inventory.artifact,
+            false
+        );
+        
+        foreach (var playerItem in playerItems)
+        {
+            playerDead.ChestHandler.ItemCodes.Add(playerItem);
+        }
     }
 
     private async void StartCloning()
     {
-        if (cloneFlasks.Count == 0) return;
+        if (cloneFlasks.Count == 0)
+        {
+            deathManager = null;
+            return;
+        }
         
         var cloneFlask = cloneFlasks[cloneNumber];
         Global.Get().playerRace = cloneFlask.GetRace();
@@ -84,7 +161,7 @@ public class PhoenixSystem : Node, ISavable
         cloneFlasks.Remove(cloneFlask);
         cloneNumber = cloneFlasks.Count - 1;
         
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
         var player = Global.Get().player;
         
@@ -105,10 +182,12 @@ public class PhoenixSystem : Node, ISavable
         }
         
         deathManager = player.DeathManager;
-        deathManager.permanentDeath = cloneFlasks.Count < 1;
-        deathManager.Connect(nameof(PlayerDeathManager.CloneDie), this, nameof(OnCloneDie));
+        deathManager.PermanentDeath = cloneFlasks.Count < 1;
+        InitDeathTrigger();
         
-        EmitSignal(nameof(CloneAwake));
+        deathManager.Connect(PlayerDeathManager.SignalName.CloneDie, new Callable(this, nameof(OnCloneDie)));
+        
+        EmitSignal(SignalName.CloneAwake);
     }
 
     public Dictionary GetSaveData()
@@ -116,21 +195,23 @@ public class PhoenixSystem : Node, ISavable
         return new Dictionary
         {
             { "cloneNumber", cloneNumber },
-            { "cloneWokeUp", CloneWokeUp }
+            { "cloneWokeUp", CloneWokeUp },
+            { "playerRace", Global.RaceToString(Global.Get().playerRace) }
         };
     }
 
     public void LoadData(Dictionary data)
     {
-        if (!data.Contains("cloneNumber")) return;
+        if (!data.ContainsKey("cloneNumber")) return;
         
-        cloneNumber = Convert.ToInt32(data["cloneNumber"]);
+        cloneNumber = data["cloneNumber"].AsInt32();
         
         for (int i = cloneFlasks.Count - 1; i > cloneNumber; i--)
         {
             cloneFlasks.RemoveAt(i);
         }
 
-        CloneWokeUp = Convert.ToBoolean(data["cloneWokeUp"]);
+        CloneWokeUp = data["cloneWokeUp"].AsBool();
+        Global.Get().playerRace = Global.RaceFromString(data["playerRace"].ToString());
     }
 }

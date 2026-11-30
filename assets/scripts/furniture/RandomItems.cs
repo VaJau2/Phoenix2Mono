@@ -1,7 +1,7 @@
 using Godot;
 using Godot.Collections;
 
-public class RandomItems : Node
+public partial class RandomItems : Node
 {
     [Export]
     public int maxItemsCount = 5;
@@ -36,7 +36,7 @@ public class RandomItems : Node
             Dictionary itemData = ItemJSON.GetItemData(newItemCode);
 
             //если это патроны, ложим в список патронов
-            if ((ItemType)itemData["type"] == ItemType.ammo)
+            if ((ItemType)(int)itemData["type"] == ItemType.ammo)
             {
                 if (chestAmmo.ContainsKey(newItemCode)) return;
 

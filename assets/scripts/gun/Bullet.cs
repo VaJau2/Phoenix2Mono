@@ -1,13 +1,86 @@
 using Godot;
 
-public class Bullet : Area
+public partial class Bullet : Area3D
 {
     [Export] public float speed;
     public int Damage;
     public float Timer;
     public Character Shooter;
     
-    private void HandleVictim(Spatial victim, int shapeID = 0)
+    private PackedScene gunParticlesPrefab;
+    private Node particlesParent;
+
+    //луч для сигнала Area3D начинается позади пули, но не дальше точки вылета
+    private const float MaxRayBack = 4f;
+    private const float RayAhead = 1f;
+    private float traveled;
+    private bool hit;
+    
+    public override void _Ready()
+    {
+        gunParticlesPrefab = GD.Load<PackedScene>("res://objects/guns/gunParticles.tscn");
+        particlesParent = GetNode("/root/Main/Scene");
+    }
+
+    public override void _Process(double delta)
+    {
+        if (hit) return;
+
+        //шаг пули больше физического кадра: проверяем путь лучом, иначе она уходит в стену или сквозь неё
+        var step = -GlobalBasis.Z.Normalized() * speed;
+        var result = CastRay(GlobalPosition, GlobalPosition + step);
+        if (result.Count > 0)
+        {
+            Hit
+            (
+                result["collider"].AsGodotObject() as Node3D,
+                result["shape"].AsInt32(),
+                result["position"].AsVector3(),
+                result["normal"].AsVector3()
+            );
+            return;
+        }
+
+        Translate(Vector3.Forward * speed);
+        traveled += speed;
+
+        if (Timer > 0)
+        {
+            Timer -= (float)delta;
+        }
+        else
+        {
+            QueueFree();
+        }
+    }
+    
+    public void _on_plasma_body_shape_entered(int bodyId, Node body, int bodyShape, int areaShape)
+    {
+        if (body == Shooter || hit)
+        {
+            return;
+        }
+
+        var victim = body as Node3D;
+        var (point, normal) = GetHitPointAndNormal(victim);
+        Hit(victim, bodyShape, point, normal);
+    }
+    
+    private void Hit(Node3D victim, int shapeId, Vector3 point, Vector3 normal)
+    {
+        if (hit) return;
+        hit = true;
+
+        if (victim != null)
+        {
+            HandleVictim(victim, shapeId);
+            SpawnParticles(victim, point, normal);
+        }
+
+        QueueFree();
+    }
+
+    private void HandleVictim(Node3D victim, int shapeID = 0)
     {
         switch (victim)
         {
@@ -23,10 +96,17 @@ public class Bullet : Area
                 break;
             }
             
-            case StaticBody { PhysicsMaterialOverride: null }:
+            case PhysicalBone3D bone:
+            {
+                //снаряд толкает труп по направлению полёта
+                PlayerRagdollPusher.PushByShot(bone, GlobalPosition, -GlobalBasis.Z, false);
+                break;
+            }
+            
+            case StaticBody3D { PhysicsMaterialOverride: null }:
                 return;
             
-            case StaticBody body:
+            case StaticBody3D body:
             {
                 if (body is BreakableObject obj)
                 {
@@ -36,37 +116,51 @@ public class Bullet : Area
                 break;
             }
         }
+    }
+    
+    private void SpawnParticles(Node3D victim, Vector3 point, Vector3 normal)
+    {
+        var gunParticles = (GunParticles)gunParticlesPrefab.Instantiate();
+        particlesParent.AddChild(gunParticles);
+        gunParticles.GlobalTransform = Global.SetNewOrigin(gunParticles.GlobalTransform, point);
 
-        return;
+        var matName = PlayerWeapons.GetVictimMaterial(victim);
+
+        gunParticles.StartEmitting
+        (
+            normal,
+            matName,
+            victim.Name
+        );
     }
 
-
-    public void _on_plasma_body_shape_entered(int bodyId, Node body, int bodyShape, int areaShape)
+    //точка и нормаль попадания по сигналу Area3D (задел краем): пускаем луч вдоль траектории
+    private (Vector3 point, Vector3 normal) GetHitPointAndNormal(Node3D victim)
     {
-        if (body == Shooter)
+        var forward = -GlobalBasis.Z.Normalized();
+        var result = CastRay
+        (
+            GlobalPosition - forward * Mathf.Min(traveled, MaxRayBack),
+            GlobalPosition + forward * RayAhead
+        );
+
+        if (result.Count > 0 && result["collider"].AsGodotObject() == victim)
         {
-            return;
+            return (result["position"].AsVector3(), result["normal"].AsVector3());
         }
-        
-        HandleVictim(body as Spatial, bodyShape);
-        QueueFree();
+
+        //луч не нашёл поверхность — частицы летят назад, к стрелку
+        return (GlobalPosition, -forward);
     }
-
-    public override void _Ready()
+    
+    private Godot.Collections.Dictionary CastRay(Vector3 from, Vector3 to)
     {
-    }
-
-    public override void _Process(float delta)
-    {
-        Translate(Vector3.Forward * speed);
-
-        if (Timer > 0)
+        var query = PhysicsRayQueryParameters3D.Create(from, to, CollisionMask);
+        if (Shooter != null)
         {
-            Timer -= delta;
+            query.Exclude = new Godot.Collections.Array<Rid> { Shooter.GetRid() };
         }
-        else
-        {
-            QueueFree();
-        }
+
+        return GetWorld3D().DirectSpaceState.IntersectRay(query);
     }
 }

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://boppoaxv60a4p"]
+
+[ext_resource type="Texture2D" uid="uid://coqh8s4d3whvq" path="res://assets/models/props/buildings/snow-base/luk/luk.png" id="1"]
+
+[resource]
+resource_name = "luk"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

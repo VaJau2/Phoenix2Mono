@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://3u733bjc12l5"]
+
+[ext_resource type="Texture2D" uid="uid://r308ccw046f0" path="res://assets/textures/props/furniture/cooker.png" id="1"]
+
+[resource]
+resource_name = "cooker"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

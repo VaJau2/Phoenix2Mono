@@ -2,7 +2,7 @@ using System;
 using Godot;
 using Godot.Collections;
 
-public class MoveNpcTrigger: ActivateOtherTrigger
+public partial class MoveNpcTrigger: ActivateOtherTrigger
 {
     [Export] public Array<string> NpcPaths; 
     [Export] public Array<NodePath> pointPaths;
@@ -15,7 +15,7 @@ public class MoveNpcTrigger: ActivateOtherTrigger
     [Export] public bool setStartPoint = true;
 
     private Array<NPC> npc = [];
-    private Array<Spatial> points = [];
+    private Array<Node3D> points = [];
     private bool activated;
     private Array<int> connectedEvents = [];
     private float tempTimer;
@@ -27,11 +27,11 @@ public class MoveNpcTrigger: ActivateOtherTrigger
         SetProcess(false);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (tempTimer > 0)
         {
-            tempTimer -= delta;
+            tempTimer -= (float)delta;
             return;
         }
 
@@ -85,7 +85,7 @@ public class MoveNpcTrigger: ActivateOtherTrigger
         for (int i = 0; i < NpcPaths.Count; i++)
         {
             npc.Add(GetNode<NPC>(NpcPaths[i]));
-            points.Add(GetNode<Spatial>(pointPaths[i]));
+            points.Add(GetNode<Node3D>(pointPaths[i]));
         }
         
         activated = true;
@@ -98,19 +98,19 @@ public class MoveNpcTrigger: ActivateOtherTrigger
         {
             if (setStartPoint)
             {
-                npc[i].SetNewStartPos(points[i].GlobalTransform.origin, runToPoint);
+                npc[i].SetNewStartPos(points[i].GlobalTransform.Origin, runToPoint);
                 npc[i].myStartRot = points[i].Rotation;
             }
             
             if (idleAnims != null && idleAnims.Count > i)
             {
-                npc[i].Connect(nameof(Character.IsCame), this, nameof(AfterNpcCameToPoint), [i]);
+                BoundCall.Connect(npc[i], Character.SignalName.IsCame, this, nameof(AfterNpcCameToPoint), [i]);
                 connectedEvents.Add(i);
             }
 
             if (teleportToPoint)
             {
-                npc[i].GlobalTransform = Global.SetNewOrigin(npc[i].GlobalTransform, points[i].GlobalTransform.origin);
+                npc[i].GlobalTransform = Global.SetNewOrigin(npc[i].GlobalTransform, points[i].GlobalTransform.Origin);
             }
         }
         
@@ -141,8 +141,9 @@ public class MoveNpcTrigger: ActivateOtherTrigger
 
         if (connectedEvents.Contains(i))
         {
-            npc[i].Disconnect(nameof(Character.IsCame), this, nameof(AfterNpcCameToPoint));
+            BoundCall.Disconnect(npc[i], Character.SignalName.IsCame, this, nameof(AfterNpcCameToPoint));
             connectedEvents.Remove(i);
+            _on_activate_trigger();
         }
     }
     
@@ -172,12 +173,12 @@ public class MoveNpcTrigger: ActivateOtherTrigger
     {
         base.LoadData(data);
         
-        if (data.Contains("tempTimer"))
+        if (data.ContainsKey("tempTimer"))
         {
-            tempTimer = Convert.ToSingle(data["tempTimer"]);
+            tempTimer = data["tempTimer"].AsSingle();
         }
         
-        if (data.Contains("connectedEvents"))
+        if (data.ContainsKey("connectedEvents"))
         {
             connectedEvents = ConvertUtils.StringToArray(data["connectedEvents"].ToString());
             
@@ -188,24 +189,15 @@ public class MoveNpcTrigger: ActivateOtherTrigger
             
             foreach (var connectedId in connectedEvents)
             {
-                var isConnected = npc[connectedId].IsConnected(
-                    nameof(Character.IsCame),
-                    this,
-                    nameof(AfterNpcCameToPoint)
-                    );
+                var isConnected = BoundCall.IsConnected(npc[connectedId], Character.SignalName.IsCame, this, nameof(AfterNpcCameToPoint));
                 
                 if (isConnected) continue;
                 
-                npc[connectedId].Connect(
-                    nameof(Character.IsCame),
-                    this,
-                    nameof(AfterNpcCameToPoint),
-                    [connectedId]
-                );
+                BoundCall.Connect(npc[connectedId], Character.SignalName.IsCame, this, nameof(AfterNpcCameToPoint), [connectedId]);
             }
         }
         
-        step = Convert.ToInt16(data["step"]);
+        step = data["step"].AsInt32();
         if (step > 0)
         {
             _on_activate_trigger();

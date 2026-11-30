@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://tfuml8ucsgi6"]
+
+[ext_resource type="Texture2D" uid="uid://bud1qcyhs3uv3" path="res://assets/models/props/vehicles/Material.png" id="1"]
+
+[resource]
+resource_name = "Material"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.4
+emission_enabled = true
+texture_filter = 0

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d2rh6hpp0uyb"]
+
+[ext_resource type="Texture2D" uid="uid://cv1r4n7vchikj" path="res://assets/textures/characters/facetest/mouth/X.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

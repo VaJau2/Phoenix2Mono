@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b7kul2nj2lgto"]
+
+[ext_resource type="Texture2D" uid="uid://dbn38u3xrb3hi" path="res://assets/textures/props/vehicles/jeep.png" id="1"]
+
+[resource]
+albedo_texture = ExtResource("1")
+texture_filter = 0

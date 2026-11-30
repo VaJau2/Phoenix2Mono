@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bm05endo8y1uc"]
+
+[ext_resource type="Texture2D" uid="uid://dme4uattyl4ud" path="res://assets/models/characters/Tail.png" id="1"]
+
+[resource]
+resource_name = "Tail"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

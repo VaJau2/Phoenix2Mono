@@ -1,7 +1,7 @@
 ﻿using Godot;
 using Godot.Collections;
 
-public class GunParticles : Spatial
+public partial class GunParticles : Node3D
 {
     private Dictionary materials = new() 
     {
@@ -14,20 +14,20 @@ public class GunParticles : Spatial
         {"water", GD.Load<Material>("res://assets/materials/weapon/result/water.tres")},
     };
 
-    private Particles parts;
+    private GpuParticles3D parts;
     private bool deleteParts;
     private float timerParts = 1.0f;
 
     private bool deleteSelf;
     private float timerSelf = 100.0f;
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (deleteParts)
         {
             if (timerParts > 0)
             {
-                timerParts -= delta;
+                timerParts -= (float)delta;
             }
             else
             {
@@ -40,7 +40,7 @@ public class GunParticles : Spatial
         {
             if (timerSelf > 0)
             {
-                timerSelf -= delta;
+                timerSelf -= (float)delta;
             }
             else
             {
@@ -51,39 +51,48 @@ public class GunParticles : Spatial
 
     public void StartEmitting(Vector3 direction, string materialName, string objName = "")
     {
-        parts = GetNode<Particles>("Particles");
+        parts = GetNode<GpuParticles3D>("Particles");
         parts.ProcessMaterial.Set("direction", direction);
         
-        if (!string.IsNullOrEmpty(materialName) && materials.Contains(materialName))
+        if (!string.IsNullOrEmpty(materialName) && materials.ContainsKey(materialName))
         {
             parts.DrawPass1.SurfaceSetMaterial(0, (Material)materials[materialName]);
             parts.Emitting = true;
         }
 
-        var hole = GetNode<Spatial>("hole");
+        HandleHole(direction, materialName, objName);
 
-        if (!string.IsNullOrEmpty(materialName)
-            && materialName != "blood"
+        deleteParts = true;
+        deleteSelf = true;
+    }
+
+    private void HandleHole(Vector3 direction, string materialName, string objName = "")
+    {
+        var hole = GetNode<Node3D>("hole");
+
+        if (string.IsNullOrEmpty(materialName) || string.IsNullOrEmpty(objName))
+        {
+            hole.Visible = false;
+            return;
+        }
+
+        if (materialName != "blood"
             && materialName != "glass"
             && materialName != "black"
-            && !string.IsNullOrEmpty(objName)
             && !objName.Contains("Physical Bone")
             && !objName.Contains("door")
             && !objName.Contains("box"))
         {
-            if (direction.z < 0.9 && direction.z > -0.9)
+            if (direction.Z < 0.9 && direction.Z > -0.9)
             {
-                hole.LookAt(hole.GlobalTransform.origin + direction, Vector3.Back);
+                hole.LookAt(hole.GlobalTransform.Origin + direction, Vector3.Back);
             }
 
-            hole.Translation += (direction / 15);
-        }
-        else
-        {
-            hole.Visible = false;
-        }
+            hole.Position += (direction / 15);
 
-        deleteParts = true;
-        deleteSelf = true;
+            return;
+        }
+        
+        hole.Visible = false;
     }
 }

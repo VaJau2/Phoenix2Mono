@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d20gnc4nyrav5"]
+
+[ext_resource type="Texture2D" uid="uid://dtrw4qvdqrbm1" path="res://assets/textures/characters/agent3/body.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

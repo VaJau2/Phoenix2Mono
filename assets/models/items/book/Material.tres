@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dvaplmibbt0k1"]
+
+[ext_resource type="Texture2D" uid="uid://dpbhx4j53xrfw" path="res://assets/models/items/book/Material.png" id="1"]
+
+[resource]
+resource_name = "Material"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+metallic = 0.24
+roughness = 0.87
+texture_filter = 0

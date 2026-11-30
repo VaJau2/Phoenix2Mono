@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bosiih7v13mp4"]
+
+[ext_resource type="Texture2D" uid="uid://dysrdm440j0it" path="res://assets/textures/props/buildings/bunker/bunker-ventilation.png" id="1"]
+
+[resource]
+resource_name = "bunker-ventilation"
+albedo_texture = ExtResource("1")
+metallic = 0.2
+metallic_specular = 0.4
+roughness = 0.8
+emission_enabled = true
+texture_filter = 0

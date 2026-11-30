@@ -1,4 +1,6 @@
-﻿public class RoboEyeIdleState(
+﻿using Godot;
+
+public partial class RoboEyeIdleState(
     RoboEyeBody body,
     NavigationMovingController movingController,
     NpcPatroling patroling,
@@ -15,7 +17,7 @@
         body.ChangeMaterial();
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (patroling.IsEmpty)
         {
@@ -23,7 +25,7 @@
             return;
         }
         
-        if (patroling.IsWaiting(delta))
+        if (patroling.IsWaiting((float)delta))
         {
             return;
         }
@@ -32,15 +34,19 @@
         
         if (movingController.cameToPlace)
         {
+            tempNpc.GlobalRotation = patroling.CurrentPatrolRotation;
             patroling.NextPatrolPoint();
         }
     }
 
     private void GoToStartPoint(NPC npc)
     {
-        if (!movingController.cameToPlace)
+        movingController.GoTo(npc.myStartPos, 0, movingController.RunToPoint);
+        
+        if (movingController.cameToPlace && !movingController.IsBlockedNearTarget)
         {
-            movingController.GoTo(npc.myStartPos, movingController.ComeDistance, false);
-        } 
+            npc.GlobalPosition = npc.myStartPos;
+            npc.Rotation = new Vector3(0, npc.myStartRot.Y, 0);
+        }
     }
 }

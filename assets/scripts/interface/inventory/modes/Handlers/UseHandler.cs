@@ -37,9 +37,9 @@ public class UseHandler
 
         loadingIcon = menu.GetNode<Control>("helper/back/loadingIcon");
         loadingAnim = loadingIcon.GetNode<AnimationPlayer>("anim");
-        if (!loadingAnim.IsConnected("animation_finished", menu, nameof(InventoryMenu.IconAnimFinished)))
+        if (!loadingAnim.IsConnected("animation_finished", new Callable(menu, nameof(InventoryMenu.IconAnimFinished))))
         {
-            loadingAnim.Connect("animation_finished", menu, nameof(InventoryMenu.IconAnimFinished));
+            loadingAnim.Connect("animation_finished", new Callable(menu, nameof(InventoryMenu.IconAnimFinished)));
         }
 
         var wearBack = menu.GetNode<Control>("helper/back/wearBack");
@@ -58,9 +58,9 @@ public class UseHandler
     public void ShowLoadingIcon()
     {
         Vector2 iconPos = menu.GetGlobalMousePosition();
-        iconPos.x += 10;
-        iconPos.y += 10;
-        loadingIcon.RectGlobalPosition = iconPos;
+        iconPos.X += 10;
+        iconPos.Y += 10;
+        loadingIcon.GlobalPosition = iconPos;
         loadingIcon.Visible = true;
         loadingAnim.Play("load");
     }
@@ -76,9 +76,9 @@ public class UseHandler
         if (Player.Health <= 0) return;
         if (tempButton == null) return;
         
-        Player.EmitSignal(nameof(Player.UseItem), tempButton.myItemCode);
+        Player.EmitSignal(Player.SignalName.UseItem, tempButton.myItemCode);
 
-        var itemType = (ItemType)mode.tempItemData["type"];
+        var itemType = (ItemType)(int)mode.tempItemData["type"];
         if (Inventory.ItemIsUsable(itemType)) 
         {
             switch(itemType) 
@@ -107,9 +107,9 @@ public class UseHandler
                     mode.RemoveTempItem();
 
                     var tempDeletingItem = bindsHandler.TempDeletingIcon;
-                    if (Object.IsInstanceValid(tempDeletingItem))
+                    if (GodotObject.IsInstanceValid(tempDeletingItem))
                     {
-                        await menu.ToSignal(tempDeletingItem, nameof(BindIcon.IsDeleting));
+                        await menu.ToSignal(tempDeletingItem, BindIcon.SignalName.IsDeleting);
                     }
 
                     //если использовался забинденный предмет
@@ -186,7 +186,7 @@ public class UseHandler
     {
         if (Player.Health <= 0) return;
         
-        Player.EmitSignal(nameof(Player.UseItem), item.myItemCode);
+        Player.EmitSignal(Player.SignalName.UseItem, item.myItemCode);
         UnwearItem(item);
     }
     
@@ -210,11 +210,11 @@ public class UseHandler
     {
         if (mode.tempItemData == null || mode.tempItemData.Count == 0) return false;
         
-        var itemType = (ItemType)mode.tempItemData["type"];
+        var itemType = (ItemType)(int)mode.tempItemData["type"];
         if (itemType != ItemType.artifact || Inventory.artifact == "") return true;
         
         var artifactData = ItemJSON.GetItemData(Inventory.artifact);
-        if (!artifactData.Contains("cantUnwear")) return true;
+        if (!artifactData.ContainsKey("cantUnwear")) return true;
         
         Inventory.MessageCantUnwear(artifactData["name"].ToString());
         return false;
@@ -222,7 +222,7 @@ public class UseHandler
     
     public void DropTempItem() 
     {
-        if (mode.tempItemData.Contains("questItem"))
+        if (mode.tempItemData.ContainsKey("questItem"))
         {
             Inventory.MessageCantDrop(mode.tempItemData["name"].ToString());
             return;
@@ -264,9 +264,9 @@ public class UseHandler
 
     private void CheckTempBag()
     {
-        if (tempBag is Spatial bagPoint)
+        if (tempBag is Node3D bagPoint)
         {
-            var distance = Player.GlobalTransform.origin.DistanceTo(bagPoint.GlobalTransform.origin);
+            var distance = Player.GlobalTransform.Origin.DistanceTo(bagPoint.GlobalTransform.Origin);
             if (distance > CLEAR_BAG_DISTANCE)
             {
                 tempBag = null;

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b1hipurowv8qd"]
+
+[ext_resource type="Texture2D" uid="uid://2vkwfkhsdsv0" path="res://assets/textures/enemies/slave_traders/slave_trader3/body-1.png" id="1"]
+
+[resource]
+resource_name = "body"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

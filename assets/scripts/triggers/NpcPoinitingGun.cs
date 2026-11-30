@@ -2,7 +2,7 @@
 using Godot;
 using Godot.Collections;
 
-public class NpcPoinitingGun: TriggerBase
+public partial class NpcPoinitingGun: TriggerBase
 {
     [Export] public string npcPath;
     [Export] public float delayTimer;
@@ -20,11 +20,11 @@ public class NpcPoinitingGun: TriggerBase
         }
     }
     
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (tempTimer > 0)
         {
-            tempTimer -= delta;
+            tempTimer -= (float)delta;
             return;
         }
 
@@ -80,12 +80,12 @@ public class NpcPoinitingGun: TriggerBase
     {
         base.LoadData(data);
         
-        if (data.Contains("tempTimer"))
+        if (data.ContainsKey("tempTimer"))
         {
-            tempTimer = Convert.ToSingle(data["tempTimer"]);
+            tempTimer = data["tempTimer"].AsSingle();
         }
         
-        step = Convert.ToInt16(data["step"]);
+        step = data["step"].AsInt16();
         if (step > 0)
         {
             _on_activate_trigger();

@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bo1scmepclmpb"]
+
+[ext_resource type="Texture2D" uid="uid://61c30gsdye7m" path="res://assets/textures/props/furniture/frame.png" id="1"]
+
+[resource]
+resource_name = "frame"
+albedo_texture = ExtResource("1")
+metallic = 0.6
+metallic_specular = 0.4
+roughness = 0.7
+emission_enabled = true
+texture_filter = 0

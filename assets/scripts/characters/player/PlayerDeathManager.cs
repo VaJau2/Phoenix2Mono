@@ -1,18 +1,15 @@
 ﻿using Godot;
 
-public class PlayerDeathManager : Node
+public partial class PlayerDeathManager : Node
 {
-    public bool permanentDeath = true;
+    public bool PermanentDeath = true;
+    public TriggerBase OnDeathTrigger;
     
     private ColorRect blackScreen;
     private LevelsLoader levelsLoader;
-    private Global global = Global.Get();
     
     [Signal]
-    public delegate void PlayerDie();
-    
-    [Signal]
-    public delegate void CloneDie();
+    public delegate void CloneDieEventHandler();
     
     public override void _Ready()
     {
@@ -22,7 +19,7 @@ public class PlayerDeathManager : Node
     
     public async void OnPlayerDeath()
     {
-        while (blackScreen.Color.a < 1)
+        while (blackScreen.Color.A < 1)
         {
             //затухание всей музыки на уровне
             foreach (Node node in GetTree().GetNodesInGroup("unpaused_sound"))
@@ -34,20 +31,19 @@ public class PlayerDeathManager : Node
             }
 
             var temp = blackScreen.Color;
-            temp.a += 0.01f;
+            temp.A += 0.01f;
             blackScreen.Color = temp;
-            await global.ToTimer(0.04f);
+            await Global.Get().ToTimer(0.04f, this);
         }
         
-        if (permanentDeath)
+        if (PermanentDeath)
         {
-            levelsLoader.ShowDeathMenu();
-            EmitSignal(nameof(PlayerDie));
+            if (OnDeathTrigger != null) OnDeathTrigger._on_activate_trigger();
+            else levelsLoader.ShowDeathMenu();
         }
         else
         {
-            EmitSignal(nameof(PlayerDie));
-            EmitSignal(nameof(CloneDie));
+            EmitSignal(SignalName.CloneDie);
         }
     }
 }

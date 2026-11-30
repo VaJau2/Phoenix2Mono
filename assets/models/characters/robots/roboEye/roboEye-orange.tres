@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://df111oyvphml2"]
+
+[ext_resource type="Texture2D" uid="uid://66m6ix3mq4il" path="res://assets/textures/enemies/robots/roboEye-orange.png" id="1"]
+
+[resource]
+resource_name = "roboEye"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.4
+emission_enabled = true
+texture_filter = 0

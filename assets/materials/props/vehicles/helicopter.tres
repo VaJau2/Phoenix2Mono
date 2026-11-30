@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://5exahevblruq"]
+
+[ext_resource type="Texture2D" uid="uid://8ckq475tsp4e" path="res://assets/textures/props/vehicles/Helicopter.png" id="1"]
+
+[resource]
+albedo_texture = ExtResource("1")
+texture_filter = 0

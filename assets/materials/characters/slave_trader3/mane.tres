@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c83n2nkcb5esu"]
+
+[ext_resource type="Texture2D" uid="uid://ca5mv30hx4xqx" path="res://assets/textures/enemies/slave_traders/slave_trader3/mane.png" id="1"]
+
+[resource]
+resource_name = "mane"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.0727273
+emission_enabled = true
+texture_filter = 0

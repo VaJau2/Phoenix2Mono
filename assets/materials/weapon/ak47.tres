@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://deb1w0rb1w8f1"]
+
+[ext_resource type="Texture2D" uid="uid://ddstnw14h4yts" path="res://assets/materials/weapon/02 - Default.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://chy1agfei408d" path="res://assets/materials/weapon/02 - Default_2.png" id="2"]
+
+[resource]
+resource_name = "02 - Default"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 1.0
+roughness = 0.858579
+emission_enabled = true
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("2")
+texture_filter = 0

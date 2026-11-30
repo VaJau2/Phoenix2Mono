@@ -2,7 +2,7 @@
 using Godot;
 using Godot.Collections;
 
-public class TriggerBase : Node, ISavable, IActivated
+public partial class TriggerBase : Node, ISavable, IActivated
 {
     [Export] public bool IsActive { get; private set; } = true;
     [Export] public bool DeleteAfterTrigger = true;
@@ -16,7 +16,7 @@ public class TriggerBase : Node, ISavable, IActivated
     }
     public virtual void LoadData(Dictionary data)
     {
-        IsActive = Convert.ToBoolean(data["active"]);
+        IsActive = data["active"].AsBool();
     }
 
     //включает триггер (не активирует)

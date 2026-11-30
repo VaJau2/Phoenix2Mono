@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bblrx1vq783q"]
+
+[ext_resource type="Texture2D" uid="uid://v6kt8xycrpaq" path="res://assets/textures/props/furniture/trash/generator.png" id="1"]
+
+[resource]
+resource_name = "generator"
+transparency = 4
+albedo_texture = ExtResource("1")
+metallic = 0.5
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

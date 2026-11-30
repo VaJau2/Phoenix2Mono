@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dnhknv3vwyxry"]
+
+[ext_resource type="Texture2D" uid="uid://bd5hrxbouq4jy" path="res://assets/models/props/vehicles/truck/truck.png" id="1"]
+
+[resource]
+resource_name = "truck"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.47
+roughness = 0.9
+texture_filter = 0

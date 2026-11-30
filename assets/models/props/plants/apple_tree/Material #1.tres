@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dl3nqh5vub3hu"]
+
+[ext_resource type="Texture2D" uid="uid://cal4dn6r46tf1" path="res://assets/models/props/plants/apple_tree/Material #1.png" id="1"]
+
+[resource]
+resource_name = "Material #1"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+metallic = 1.0
+roughness = 0.858579
+emission_enabled = true
+texture_filter = 0

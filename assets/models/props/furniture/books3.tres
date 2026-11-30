@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://u2gjokn67sbq"]
+
+[ext_resource type="Texture2D" uid="uid://dm5u0yfpnbodi" path="res://assets/models/props/furniture/books3.png" id="1"]
+
+[resource]
+resource_name = "books3"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

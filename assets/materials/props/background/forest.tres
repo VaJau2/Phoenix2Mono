@@ -1,11 +1,11 @@
-[gd_resource type="SpatialMaterial" load_steps=2 format=2]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bfb785e1rqu48"]
 
-[ext_resource path="res://assets/textures/background/Middleground.png" type="Texture" id=1]
+[ext_resource type="Texture2D" uid="uid://tp4hnn2skkcp" path="res://assets/textures/background/Middleground.png" id="1"]
 
 [resource]
-flags_transparent = true
-params_diffuse_mode = 1
-params_depth_draw_mode = 3
-albedo_texture = ExtResource( 1 )
+transparency = 4
+diffuse_mode = 1
+albedo_texture = ExtResource("1")
 metallic_specular = 0.0
-uv1_scale = Vector3( 4, 1, 1 )
+uv1_scale = Vector3(4, 1, 1)
+texture_filter = 0

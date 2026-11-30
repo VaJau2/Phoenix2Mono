@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dm44whjb8exjf"]
+
+[ext_resource type="Texture2D" uid="uid://cnr0luq87t73q" path="res://assets/models/characters/robots/dead/mrHandy.png" id="1"]
+
+[resource]
+resource_name = "mrHandy"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

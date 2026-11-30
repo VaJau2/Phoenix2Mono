@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://0lypv358jh2t"]
+
+[ext_resource type="Texture2D" uid="uid://cmqco6wgd0pks" path="res://assets/textures/characters/coronel/mouth/A.png" id="1"]
+
+[resource]
+resource_name = "test"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0, 0.984314, 0.960784, 0.152941)
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

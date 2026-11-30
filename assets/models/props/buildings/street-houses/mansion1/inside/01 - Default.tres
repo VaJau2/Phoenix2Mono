@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://42novuelef2j"]
+
+[ext_resource type="Texture2D" uid="uid://ddgc1ihalqsii" path="res://assets/models/props/buildings/street-houses/mansion1/inside/01 - Default.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://u8aidjpdpx56" path="res://assets/models/props/buildings/street-houses/mansion1/inside/01 - Default_2.png" id="2"]
+
+[resource]
+resource_name = "01 - Default"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+metallic = 1.0
+roughness = 0.858579
+normal_enabled = true
+normal_scale = 0.75
+normal_texture = ExtResource("2")
+texture_filter = 0

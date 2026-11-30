@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://ddh5xa3k4jenw"]
+
+[ext_resource type="Texture2D" uid="uid://cd8rmlwhalcmk" path="res://assets/textures/props/furniture/terminal-texture.png" id="1"]
+
+[resource]
+resource_name = "terminal-body"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.4
+roughness = 0.7
+emission_enabled = true
+texture_filter = 0

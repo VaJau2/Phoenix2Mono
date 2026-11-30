@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cpk63f1h3rmv"]
+
+[ext_resource type="Texture2D" uid="uid://b1ysfmliu4avr" path="res://assets/textures/characters/opal/body.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

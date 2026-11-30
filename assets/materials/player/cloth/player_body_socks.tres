@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cma4wyamoo73x"]
+
+[ext_resource type="Texture2D" uid="uid://eekh0oql1vpe" path="res://assets/textures/characters/player/cloth/player_body_stealth_socks.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://dpuhuqde7jtp7" path="res://assets/textures/characters/player/face_mask.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://hnxxrgwb3r2f" path="res://assets/textures/characters/player/emotions/player_body.png" id="3"]
+
+[resource]
+resource_name = "test"
+albedo_texture = ExtResource("1")
+metallic_specular = 0.3
+roughness = 0.95
+emission_enabled = true
+detail_enabled = true
+detail_mask = ExtResource("2")
+detail_albedo = ExtResource("3")
+texture_filter = 0

@@ -3,7 +3,7 @@ using Godot.Collections;
 
 //нод, сохраняемый во время перехода между уровнями
 //хранит в себе данные инвентаря
-public class SaveNode: Node, ISavable
+public partial class SaveNode: Node, ISavable
 {
     public Dictionary InventoryData = new();
     public Dictionary SavedVariables = new();
@@ -42,12 +42,12 @@ public class SaveNode: Node, ISavable
 
     public void LoadData(Dictionary data)
     {
-        if (data["inventory"] is Dictionary inventory)
+        if (data["inventory"].AsDictionaryOrNull() is Dictionary inventory)
         {
             InventoryData = inventory;
         }
 
-        if (data["savedVariables"] is Dictionary variables)
+        if (data["savedVariables"].AsDictionaryOrNull() is Dictionary variables)
         {
             SavedVariables = variables;
         }

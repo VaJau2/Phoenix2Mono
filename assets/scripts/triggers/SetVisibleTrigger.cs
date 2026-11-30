@@ -1,10 +1,16 @@
 using Godot;
 using Godot.Collections;
 
-public class SetVisibleTrigger : TriggerBase
+public partial class SetVisibleTrigger : TriggerBase
 {
     [Export] private Array<NodePath> showObjectsPath = [];
     [Export] private Array<NodePath> hideObjectsPath = [];
+
+    public override void SetActive(bool value)
+    {
+        base.SetActive(value);
+        if (IsActive) _on_activate_trigger();
+    }
 
     public override void _on_activate_trigger()
     {
@@ -16,7 +22,7 @@ public class SetVisibleTrigger : TriggerBase
     {
         foreach (var path in objectsPath)
         {
-            GetNode<Spatial>(path).Visible = value;
+            GetNode<Node3D>(path).Visible = value;
         }
     }
 }

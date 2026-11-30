@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dffof48565dwl"]
+
+[ext_resource type="Texture2D" uid="uid://ii01xxvk22ki" path="res://assets/models/props/fence/fence.png" id="1"]
+
+[resource]
+resource_name = "fence"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.5
+texture_filter = 0

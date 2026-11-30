@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://blnw1fbnjggpi"]
+
+[ext_resource type="Texture2D" uid="uid://fhccmu8nav4e" path="res://assets/textures/characters/coronel/eyes/neitral/0.png" id="1"]
+
+[resource]
+resource_name = "test"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.356863, 1, 1, 0.262745)
+albedo_texture = ExtResource("1")
+emission_enabled = true
+emission = Color(0.0705882, 0.12549, 0.129412, 1)
+texture_filter = 0

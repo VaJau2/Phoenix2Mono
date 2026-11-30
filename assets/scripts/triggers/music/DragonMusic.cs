@@ -3,7 +3,7 @@ using Godot;
 using Godot.Collections;
 
 //При активации играет первый трек, затем переключает на другой после его завершения
-public class DragonMusic : TriggerBase
+public partial class DragonMusic : TriggerBase
 {
     [Export] private NodePath audiPath;
     [Export] private bool isAudi3D;
@@ -17,7 +17,7 @@ public class DragonMusic : TriggerBase
     public override void LoadData(Dictionary data)
     {
         base.LoadData(data);
-        startTrackPlayed = Convert.ToBoolean(data["startTrackPlayed"]);
+        startTrackPlayed = data["startTrackPlayed"].AsBool();
         if (IsActive)
         {
             SetActive(true);
@@ -47,7 +47,7 @@ public class DragonMusic : TriggerBase
         SetProcess(true);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (IsActive)
         {

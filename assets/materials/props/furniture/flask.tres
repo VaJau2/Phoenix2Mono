@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cmi3drvksm0qb"]
+
+[resource]
+resource_name = "front-door"
+transparency = 1
+depth_draw_mode = 1
+albedo_color = Color(0.486275, 0.521569, 0.521569, 0.254902)
+metallic = 0.3
+metallic_specular = 0.7
+roughness = 0.2
+emission_enabled = true
+texture_filter = 0

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://fog18yhbydgv"]
+
+[ext_resource type="Texture2D" uid="uid://c5d0xcj0fy5vb" path="res://assets/textures/enemies/robots/m6/fluttershy-mane.png" id="1"]
+
+[resource]
+resource_name = "mane"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

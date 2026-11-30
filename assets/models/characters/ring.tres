@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b6temuwihaoee"]
+
+[resource]
+resource_name = "ring"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.906332, 0.771167, 0.169677, 1)
+roughness = 0.28
+emission_enabled = true
+texture_filter = 0

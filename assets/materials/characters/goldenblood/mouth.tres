@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dxh35livgdopg"]
+
+[ext_resource type="Texture2D" uid="uid://twlqb3ny2kcf" path="res://assets/textures/characters/goldenblood/mouth/A.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

@@ -4,7 +4,7 @@ using Godot.Collections;
 
 //режим консоли
 //управляется через ввод команд в консоль
-public class TerminalUsualMode: TerminalMode {
+public partial class TerminalUsualMode: TerminalMode {
     
     bool shiftKeyPressed = false;
     string tempCommand;
@@ -75,9 +75,9 @@ public class TerminalUsualMode: TerminalMode {
                     //ищем написанную команду
                     string commandName = properties[0];
                     Dictionary section = InterfaceLang.GetPhrasesSection("terminal", "helpCommands");
-                    if (section.Contains(commandName)) {
+                    if (section.ContainsKey(commandName)) {
                         //если команда найдена, выводим помощь по ней
-                        Array commandHelp = section[commandName] as Array;
+                        Array commandHelp = section[commandName].AsArrayOrNull();
                         foreach(string temp in commandHelp) {
                             answer += temp + "\n";
                         }
@@ -135,35 +135,35 @@ public class TerminalUsualMode: TerminalMode {
                 .Aggregate(result, (current, fileName) => current + (" - " + fileName + "\n"));
     }
    
-    private bool IsLetterKey(uint keyCode)
+    private bool IsLetterKey(Key keyCode)
     {
-        return (keyCode >= 48 && keyCode <= 57) || (keyCode >= 65 && keyCode <= 90);
+        return (keyCode >= Key.Key0 && keyCode <= Key.Key9) || (keyCode >= Key.A && keyCode <= Key.Z);
     }
 
     public override void UpdateInput(InputEventKey keyEvent)
     {
-        if (keyEvent.Scancode == (uint)KeyList.Shift) {
+        if (keyEvent.Keycode == Key.Shift) {
             shiftKeyPressed = keyEvent.Pressed;
         }
         else if(keyEvent.Pressed) {
-            if(keyEvent.Scancode == (uint)KeyList.Enter) {
+            if(keyEvent.Keycode == Key.Enter) {
                 EnableCommand();
             }
-            else if(keyEvent.Scancode == (uint)KeyList.Backspace) {
+            else if(keyEvent.Keycode == Key.Backspace) {
                 RemoveLetterFromCommand();
             }
-            else if(keyEvent.Scancode == (uint)KeyList.Space) {
+            else if(keyEvent.Keycode == Key.Space) {
                 AddLetterToCommand(" ");
             }
-            else if(keyEvent.Scancode == (uint)KeyList.Slash
-                    || keyEvent.Scancode == (uint)KeyList.Period) {
+            else if(keyEvent.Keycode == Key.Slash
+                    || keyEvent.Keycode == Key.Period) {
                 AddLetterToCommand(".");
             }
-            else if (IsLetterKey(keyEvent.Scancode)) {
+            else if (IsLetterKey(keyEvent.Keycode)) {
                 if (startKeyPressed) {
                     startKeyPressed = false;
                 } else {
-                    string newKey = OS.GetScancodeString(keyEvent.Scancode);
+                    string newKey = OS.GetKeycodeString(keyEvent.Keycode);
                     AddLetterToCommand(shiftKeyPressed ? newKey : newKey.ToLower());
                 }
             }

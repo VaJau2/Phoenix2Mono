@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cacri65iim2sc"]
+
+[ext_resource type="Texture2D" uid="uid://yoo5u8n04pgr" path="res://assets/models/characters/robots/dead/mane.png" id="1"]
+
+[resource]
+resource_name = "mane"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

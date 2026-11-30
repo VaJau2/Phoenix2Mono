@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dpdfkvt4l02gd"]
+
+[ext_resource type="Texture2D" uid="uid://bs0e5mu3nx3fl" path="res://assets/textures/characters/dusk/eyes/neitral/0.png" id="1"]
+
+[resource]
+resource_name = "eyes"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

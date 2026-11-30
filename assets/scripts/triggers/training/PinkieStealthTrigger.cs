@@ -1,8 +1,12 @@
 using Godot;
 using Godot.Collections;
 
-public class PinkieStealthTrigger : TrainingTriggerWithButton
+public partial class PinkieStealthTrigger : TrainingTriggerWithButton
 {
+    private const string WIN_DIALOGUE = "win";
+    private const string LOSE_PONY_DIALOGUE = "lose_pony";
+    private const string LOSE_UNICORN_DIALOGUE = "lose_unicorn";
+    
     [Export] private Array<NodePath> roboEyesPaths;
     [Export] private Array<NodePath> patrolPointParentsPaths;
     [Export] public AudioStream beepSound;
@@ -11,17 +15,16 @@ public class PinkieStealthTrigger : TrainingTriggerWithButton
     [Export] private NodePath bagPath;
     [Export] private string itemInBag;
     [Export] private NodePath assistantPiePath;
-    [Export] private string winDialogue;
-    [Export] private string loseDialogue;
     [Export] private NodePath changeTaskPath;
     
-    private Array<Spatial> patrolPointParents = [];
+    private Array<Node3D> patrolPointParents = [];
     private Array<NPC> roboEyes = [];
     private FurnDoor enterDoor;
     private FurnDoor bagDoor;
     private BagChest bag;
     private NPC assistantPie;
     private TriggerBase changeTaskTrigger;
+    private EnemiesManager enemiesManager;
     
     private bool isRobotsActive;
     
@@ -31,6 +34,7 @@ public class PinkieStealthTrigger : TrainingTriggerWithButton
         
         assistantPie = GetNode<NPC>(assistantPiePath);
         changeTaskTrigger = GetNodeOrNull<TriggerBase>(changeTaskPath);
+        enemiesManager = GetNode<EnemiesManager>("/root/Main/Scene/npc");
         
         audi = GetNode<AudioStreamPlayer3D>(audiPath);
         audi.Stream = beepSound;
@@ -44,19 +48,30 @@ public class PinkieStealthTrigger : TrainingTriggerWithButton
         {
             var roboEye = GetNode<NPC>(roboEyePath);
             roboEyes.Add(roboEye);
-            roboEye.Connect(nameof(NPC.FoundEnemy), this, nameof(_on_found_enemy));
+            roboEye.Connect(NPC.SignalName.FoundEnemy, new Callable(this, nameof(_on_found_enemy)));
         }
 
         MakeRoboEyesActive(false);
         
         foreach (NodePath patrolParentPath in patrolPointParentsPaths)
         {
-            patrolPointParents.Add(GetNode<Spatial>(patrolParentPath));
+            patrolPointParents.Add(GetNode<Node3D>(patrolParentPath));
         }
 
-        await ToSignal(GetTree(), "idle_frame");
-        
-        player.Connect(nameof(Player.TakeItem), this, nameof(_on_player_take_item));
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        if (bag != null)
+        {
+            bag.ChestHandler.TakeItemEvent += _on_take_item_from_bag;
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (bag != null)
+        {
+            bag.ChestHandler.TakeItemEvent -= _on_take_item_from_bag;
+        }
     }
 
     protected override void PressButton()
@@ -78,23 +93,27 @@ public class PinkieStealthTrigger : TrainingTriggerWithButton
         
         audi.Stream = beepSound;
         audi.Play();
+        
+        var loseDialogue = Global.Get().playerRace == Race.Unicorn 
+            ? LOSE_UNICORN_DIALOGUE 
+            : LOSE_PONY_DIALOGUE;
+        
         assistantPie.dialogueCode = loseDialogue;
         bagDoor.myKey = "closed";
-        
         checkButton = true;
     }
 
-    public void _on_player_take_item(string itemCode)
+    public void _on_take_item_from_bag(string itemCode)
     {
         if (itemCode != itemInBag) return;
-        if (!isRobotsActive || trainingIsDone) return;
+        if (trainingIsDone) return;
         
         MakeRoboEyesActive(false);
         ChangeRobotsSubtitlesCode("won");
         
         audi.Stream = beepSound;
         audi.Play();
-        assistantPie.dialogueCode = winDialogue;
+        assistantPie.dialogueCode = WIN_DIALOGUE;
         
         changeTaskTrigger?.SetActive(true);
         trainingIsDone = true;
@@ -105,12 +124,29 @@ public class PinkieStealthTrigger : TrainingTriggerWithButton
     {
         foreach (var roboEye in roboEyes)
         {
-            if (roboEye.Health <= 0)
+            if (value)
             {
-                roboEye.GetNode<RoboEyeBody>("body").Resurrect();    
+                if (!enemiesManager.enemies.Contains(roboEye))
+                {
+                    enemiesManager.enemies.Add(roboEye);
+                }
+                
+                if (roboEye.Health <= 0)
+                {
+                    roboEye.GetNode<RoboEyeBody>("body").Resurrect();    
+                }
+            }
+            else
+            {
+                if (enemiesManager.enemies.Contains(roboEye))
+                {
+                    enemiesManager.enemies.Remove(roboEye);
+                }
             }
             
             roboEye.SetState(value ? SetStateEnum.Idle : SetStateEnum.Disabled);
+            roboEye.relation = value ? Relation.Enemy : Relation.Friend;
+            roboEye.ignoreDamager = !value;
         }
 
         isRobotsActive = value;
@@ -135,5 +171,23 @@ public class PinkieStealthTrigger : TrainingTriggerWithButton
     {
         base.LoadData(data);
         isRobotsActive = (bool) data["robotsActive"];
+        
+        foreach (var roboEye in roboEyes)
+        {
+            if (isRobotsActive)
+            {
+                if (!enemiesManager.enemies.Contains(roboEye))
+                {
+                    enemiesManager.enemies.Add(roboEye);
+                }
+            }
+            else
+            {
+                if (enemiesManager.enemies.Contains(roboEye))
+                {
+                    enemiesManager.enemies.Remove(roboEye);
+                }
+            }
+        }
     }
 }

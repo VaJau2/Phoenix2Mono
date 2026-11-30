@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://coouy6w1yk1fk"]
+
+[resource]
+resource_name = "cloak"
+cull_mode = 2
+albedo_color = Color(0.199956, 0.0776203, 0.0152253, 1)
+metallic_specular = 0.3
+roughness = 0.98
+emission_enabled = true
+texture_filter = 0

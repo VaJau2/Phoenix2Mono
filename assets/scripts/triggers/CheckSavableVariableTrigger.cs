@@ -3,10 +3,10 @@ using System.Collections.Generic;
 
 //проверяет квестовую переменную при активации и запускает другие триггеры в зависимости от её значения
 //если активен при старте, проверяет сразу
-public class CheckSavableVariableTrigger: TriggerBase
+public partial class CheckSavableVariableTrigger: TriggerBase
 {
     [Export] public string variableName;
-    [Export] public Dictionary<string, NodePath> otherTriggerPaths;
+    [Export] public Godot.Collections.Dictionary<string, NodePath> otherTriggerPaths;
     
     private Dictionary<string, TriggerBase> otherTriggers = new Dictionary<string, TriggerBase>();
     
@@ -20,12 +20,12 @@ public class CheckSavableVariableTrigger: TriggerBase
         }
         
         var levelsLoader = GetNode<LevelsLoader>("/root/Main");
-        levelsLoader.Connect(nameof(LevelsLoader.SaveDataLoaded), this, nameof(OnSaveDataLoaded));
+        levelsLoader.Connect(LevelsLoader.SignalName.SaveDataLoaded, new Callable(this, nameof(OnSaveDataLoaded)));
     }
     
     private async void OnSaveDataLoaded()
     {
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         
         if (IsActive)
         {
@@ -38,7 +38,7 @@ public class CheckSavableVariableTrigger: TriggerBase
         if (!IsActive) return;
         var saveNode =  GetNode<SaveNode>("/root/Main/SaveNode");
         if (saveNode == null) return;
-        if (!saveNode.SavedVariables.Contains(variableName)) return;
+        if (!saveNode.SavedVariables.ContainsKey(variableName)) return;
 
         string key = saveNode.SavedVariables[variableName].ToString();
         if (otherTriggers.ContainsKey(key))

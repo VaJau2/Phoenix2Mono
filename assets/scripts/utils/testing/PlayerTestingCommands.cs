@@ -8,7 +8,7 @@ using Godot;
 /// F3 - убийство игрока
 /// 
 /// </summary>
-public class PlayerTestingCommands : Node
+public partial class PlayerTestingCommands : Node
 {
     private const int KILL_DAMAGE = 9999;
 
@@ -28,7 +28,7 @@ public class PlayerTestingCommands : Node
         if (!OS.IsDebugBuild()) QueueFree();
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (tempCommand == null) return;
         
@@ -49,7 +49,7 @@ public class PlayerTestingCommands : Node
                 foreach (var child in npcParent.GetChildren())
                 {
                     if (child is not NPC npc) continue;
-                    if (npc.relation != Relation.Enemy && !npc.Name.Contains("dragon")) continue;
+                    if (npc.relation != Relation.Enemy && !npc.Name.ToString().Contains("dragon")) continue;
                     if (npc.Health <= 0) continue;
                     npc.TakeDamage(npc, KILL_DAMAGE);
                 }
@@ -69,7 +69,7 @@ public class PlayerTestingCommands : Node
                 }
                 else
                 {
-                    testingCamera = testingCameraPrefab.Instance<TestingCamera>();
+                    testingCamera = testingCameraPrefab.Instantiate<TestingCamera>();
                     var cameraParent = GetNode(cameraParentPath);
                     cameraParent.AddChild(testingCamera);
                 }
@@ -87,12 +87,12 @@ public class PlayerTestingCommands : Node
         if (@event is not InputEventKey eventKey) return;
         if (!eventKey.IsPressed()) return;
         
-        tempCommand = eventKey.Scancode switch
+        tempCommand = eventKey.Keycode switch
         {
-            (uint)KeyList.F1 => CommandType.Heal,
-            (uint)KeyList.F2 => CommandType.KillEnemies,
-            (uint)KeyList.F3 => CommandType.KillPlayer,
-            (uint)KeyList.F12 => CommandType.SpawnCamera,
+            Key.F1 => CommandType.Heal,
+            Key.F2 => CommandType.KillEnemies,
+            Key.F3 => CommandType.KillPlayer,
+            Key.F12 => CommandType.SpawnCamera,
             _ => tempCommand
         };
     }

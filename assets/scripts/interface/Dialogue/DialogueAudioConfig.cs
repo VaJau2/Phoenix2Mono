@@ -12,7 +12,7 @@ public class DialogueAudioConfig
     private const float DEFAULT_MAX_PITCH = 2f;
     private const int DEFAULT_CHARS_TO_SOUND = 3;
 
-    public Array<AudioStreamSample> Sounds { get; } = [];
+    public Array<AudioStreamWav> Sounds { get; } = [];
     public float MinPitch { get; private set; } = 0.5f;
     public float MaxPitch { get; private set; } = 3f;
     public int CharsToSound { get; private set; } = 3;
@@ -26,7 +26,7 @@ public class DialogueAudioConfig
         if (tempCode == code) return;
         
         var path = $"assets/dialogues/configs/{code}.json";
-        if (!new File().FileExists("res://" + path))
+        if (!FileAccess.FileExists("res://" + path))
         {
             LoadDefaultConfig();
             return;
@@ -34,23 +34,23 @@ public class DialogueAudioConfig
 
         var configFile = Global.LoadJsonFile(path);
         
-        if (configFile.Contains("sounds"))
+        if (configFile.ContainsKey("sounds"))
         {
             var sounds = (Dictionary)configFile["sounds"];
-            LoadSounds(sounds.Values as Array);
+            LoadSounds(new Array(sounds.Values));
         }
 
-        if (configFile.Contains("min_pitch"))
+        if (configFile.ContainsKey("min_pitch"))
         {
             MinPitch = Global.ParseFloat(configFile["min_pitch"].ToString());
         }
         
-        if (configFile.Contains("max_pitch"))
+        if (configFile.ContainsKey("max_pitch"))
         {
             MaxPitch = Global.ParseFloat(configFile["max_pitch"].ToString());
         }
         
-        if (configFile.Contains("chars_to_sound"))
+        if (configFile.ContainsKey("chars_to_sound"))
         {
             CharsToSound = int.Parse(configFile["chars_to_sound"].ToString());
         }
@@ -72,7 +72,7 @@ public class DialogueAudioConfig
         Sounds.Clear();
         foreach (string soundCode in soundCodes)
         {
-            var sound = GD.Load<AudioStreamSample>($"res://assets/audio/dialogues/dynamic/{soundCode}.wav");
+            var sound = GD.Load<AudioStreamWav>($"res://assets/audio/dialogues/dynamic/{soundCode}.wav");
             Sounds.Add(sound);
         }
     }

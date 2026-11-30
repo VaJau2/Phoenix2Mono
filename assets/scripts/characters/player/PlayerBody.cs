@@ -1,30 +1,34 @@
 using Godot;
+using Godot.Collections;
 
-public class PlayerBody : Spatial
+public partial class PlayerBody : Node3D
 {
     //---------------------------------------------------+
     //скрипт анимирует тело и не дает ему поворачиваться,
     //пока угол между ним и головой не больше MAX_ANGLE
     //---------------------------------------------------+
 
-    const float MAX_ANGLE = 90;
-    const int MAX_MOUSE_SPEED = 450;
-    const float OFFSET_SPEED = 3f;
+    private const float MAX_ANGLE = 90;
+    private const int MAX_MOUSE_SPEED = 450;
+    private const float OFFSET_SPEED = 3f;
 
-    const float HEAD_ROT_SPEED = 5f;
-    const float BODY_ROT_SPEED = 26f;
+    private const float HEAD_ROT_SPEED = 5f;
+    private const float BODY_ROT_SPEED = 26f;
 
-    const float CROUCH_COOLDOWN = 5f;
-    const float JUMP_COOLDOWN = 0.7f;
+    private const float CROUCH_COOLDOWN = 5f;
+    private const float JUMP_COOLDOWN = 0.7f;
 
-    const int RAGDOLL_IMPULSE = 700;
+    private const int RAGDOLL_IMPULSE = 700;
+    
+    private const string WALK_FORWARD = "Walk";
+    private const string WALK_BACKWARD = "WalkBackwards";
 
     public PlayerHead Head { get; private set; }
     private Player player;
     private Race playerRace;
 
-    private Skeleton playerSkeleton;
-    private PhysicalBone headBone;
+    private Skeleton3D playerSkeleton;
+    private PhysicalBone3D headBone;
     private AnimationTree animTree;
     private AnimationNodeStateMachinePlayback playback;
     private Vector2 headBlend;
@@ -34,54 +38,25 @@ public class PlayerBody : Spatial
     private float jumpingCooldown;
     private float crouchingCooldown;
     private float smileCooldown;
-    private float shyCooldown = 1.5f;
 
-    public float bodyRot = 0;
+    public float bodyRot;
     private bool onetimeBodyRotBack;
 
-    public bool RotClumpsMin
-    {
-        get => bodyRot > -MAX_ANGLE + 1;
-    }
+    public bool RotClumpsMin => bodyRot > -MAX_ANGLE + 1;
 
-    public bool RotClumpsMax
-    {
-        get => bodyRot < MAX_ANGLE - 1;
-    }
+    public bool RotClumpsMax => bodyRot < MAX_ANGLE - 1;
 
-    public void SetRotZero()
-    {
-        bodyRot = 0;
-        Vector3 rot = RotationDegrees;
-        rot.y = 0;
-        RotationDegrees = rot;
-    }
+    private bool IsVelocityMoving => new Vector2(player.Velocity.X, player.Velocity.Z).Length() > 1f;
 
-    private bool IsWalking => new Vector2(player.Velocity.x, player.Velocity.z).Length() > 1f;
-
-    private bool playerMakingShy
-    {
-        get
-        {
-            var rotYvalue = 1f;
-
-            if (player.Inventory.GetArmorProps().Contains("shyHeadYRot"))
-            {
-                rotYvalue = Global.ParseFloat(player.Inventory.GetArmorProps()["shyHeadYRot"].ToString());
-            }
-
-            return bodyRot > 27 && bodyRot < 61 && headBlend.y > rotYvalue;
-        }
-    }
-
+    private bool IsMovementInput => Input.IsActionPressed("ui_up") || Input.IsActionPressed("ui_down") ||
+                                    Input.IsActionPressed("ui_left") || Input.IsActionPressed("ui_right");
 
     private bool checkPegasusFlying
     {
         get
         {
-            if (player is Player_Pegasus)
+            if (player is Player_Pegasus pegasus)
             {
-                var pegasus = player as Player_Pegasus;
                 return !pegasus.IsFlying || pegasus.IsFlyingFast;
             }
 
@@ -93,9 +68,8 @@ public class PlayerBody : Spatial
     {
         get
         {
-            if (player is Player_Pegasus)
+            if (player is Player_Pegasus pegasus)
             {
-                var pegasus = player as Player_Pegasus;
                 return pegasus.IsFlyingFast;
             }
 
@@ -103,14 +77,107 @@ public class PlayerBody : Spatial
         }
     }
 
-    private void updateHeadRotation(float delta)
+    public override void _Ready()
+    {
+        player = GetNode<Player>("../");
+        playerRace = Global.Get().playerRace;
+        playerSkeleton = GetNode<Skeleton3D>("Armature/Skeleton");
+        headBone = playerSkeleton.GetNode<PhysicalBone3D>("Physical Bone neck");
+
+        animTree = GetNode<AnimationTree>("animTree");
+        playback = (AnimationNodeStateMachinePlayback)animTree.Get("parameters/StateMachine/playback");
+        headBlend = (Vector2)animTree.Get("parameters/BlendSpace2D/blend_position");
+        playback.Start(Character.IDLE_ANIM1);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (player.Health > 0)
+        {
+            if (player.MayRotateHead) UpdateHeadRotation((float)delta);
+
+            //update smiling
+            if (bodyRot > 130 || bodyRot < -105)
+            {
+                if (smileCooldown < 5)
+                {
+                    smileCooldown += (float)delta;
+                }
+                else
+                {
+                    Head.SmileOn();
+                }
+            }
+            else
+            {
+                if (smileCooldown != 0)
+                {
+                    smileCooldown = 0;
+                    Head.SmileOff();
+                }
+            }
+
+            if (jumpingCooldown > 0)
+            {
+                jumpingCooldown -= (float)delta;
+            }
+
+            if (player.IsCrouching)
+            {
+                notJumpingCooldown = 0.1f;
+            }
+            else if (notJumpingCooldown > 0)
+            {
+                notJumpingCooldown -= (float)delta;
+            }
+
+            if (crouchingCooldown > 0)
+            {
+                crouchingCooldown -= (float)delta;
+            }
+
+            AnimateMoving();
+            UpdateBodyRotValue();
+            SetRotationByBodyRot((float)delta);
+        }
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouseMotion &&
+            Input.MouseMode == Input.MouseModeEnum.Captured
+            && player.MayRotateHead)
+        {
+            var mouseEvent = @event as InputEventMouseMotion;
+            float mouseSensivity = player.MouseSensivity;
+            float speedX = Mathf.Clamp(mouseEvent.Relative.X, -MAX_MOUSE_SPEED, MAX_MOUSE_SPEED) * -mouseSensivity;
+
+            bool mayRotate = (player.ThirdView && !player.IsSitting && !player.Weapons.GunOn) ||
+                             (mouseEvent.Relative.X < 0 && RotClumpsMin) ||
+                             (mouseEvent.Relative.X > 0 && RotClumpsMax);
+            if (mayRotate)
+            {
+                bodyRot -= speedX;
+            }
+        }
+    }
+
+    public void SetRotZero()
+    {
+        bodyRot = 0;
+        Vector3 rot = RotationDegrees;
+        rot.Y = 0;
+        RotationDegrees = rot;
+    }
+
+    private void UpdateHeadRotation(float delta)
     {
         var lookYAngle = (player.GetVerticalLook() / 60f - 0.1f) + walkOffset;
         //обрасываем нули, чтоб вращение головы не подрагивало
         string stringYAngle = System.String.Format("{0:0.00}", lookYAngle);
-        headBlend.y = float.Parse(stringYAngle);
+        headBlend.Y = float.Parse(stringYAngle);
 
-        if (IsWalking || jumpingCooldown > 0)
+        if (IsMovementInput || jumpingCooldown > 0)
         {
             if (checkPegasusFlyingFast)
             {
@@ -138,12 +205,12 @@ public class PlayerBody : Spatial
         {
             if (bodyRot > 130f)
             {
-                headBlend.y *= -1;
+                headBlend.Y *= -1;
                 rotX = (bodyRot - 200f) / 90f;
             }
             else if (bodyRot < -105f)
             {
-                headBlend.y *= -1;
+                headBlend.Y *= -1;
                 rotX = (bodyRot + 159f) / 90f;
             }
             else
@@ -153,7 +220,7 @@ public class PlayerBody : Spatial
         }
 
         float speed = 0;
-        if (IsWalking)
+        if (IsMovementInput)
         {
             speed = (BODY_ROT_SPEED / 90f) * player.Velocity.Length();
             //обрасываем нули, чтоб вращение головы не подрагивало
@@ -165,7 +232,7 @@ public class PlayerBody : Spatial
             speed = HEAD_ROT_SPEED;
         }
 
-        headBlend.x = Mathf.MoveToward(headBlend.x, rotX, speed * delta);
+        headBlend.X = Mathf.MoveToward(headBlend.X, rotX, speed * delta);
         animTree.Set("parameters/BlendSpace2D/blend_position", headBlend);
     }
 
@@ -256,10 +323,25 @@ public class PlayerBody : Spatial
 
     private void AnimateWalking()
     {
-        var playerDir = player.Velocity * -player.GlobalTransform.basis.z;
-        var playerMovingForward = playerDir.x + playerDir.z > 0;
-        
-        playback.Travel(playerMovingForward ? "Walk" : "WalkBackwards");
+        if (Input.IsActionPressed("ui_up"))
+        {
+            playback.Travel(WALK_FORWARD);
+        }
+        else if (Input.IsActionPressed("ui_down"))
+        {
+            playback.Travel(WALK_BACKWARD);
+        }
+        else if (Input.IsActionPressed("ui_left") || Input.IsActionPressed("ui_right"))
+        {
+            playback.Travel(WALK_FORWARD);
+        }
+        else
+        {
+            var playerDir = player.Velocity * -player.Transform.Basis.Z;
+            var playerMovingForward = playerDir.X + playerDir.Z > 0;
+
+            playback.Travel(playerMovingForward ? WALK_FORWARD : WALK_BACKWARD);
+        }
     }
 
     private void AnimateIdlePegasus(Player_Pegasus pegasus)
@@ -358,19 +440,22 @@ public class PlayerBody : Spatial
     {
         playback.Travel(Character.IDLE_ANIM1);
         bodyRot = 0;
-        player.CollisionLayer = 0;
-        player.CollisionMask = 0;
         playerSkeleton.PhysicalBonesStartSimulation();
 
-        var dir = Translation.DirectionTo(killer.Translation);
+        foreach (var boneObject in playerSkeleton.GetChildren())
+        {
+            if (boneObject is not PhysicalBone3D bone) continue;
+            bone.CollisionLayer = 6; // слои 2 и 3
+            bone.CollisionMask = 6; // слои 2 и 3
+        }
+
+        var dir = Position.DirectionTo(killer.Position);
         headBone.ApplyCentralImpulse(-dir * RAGDOLL_IMPULSE);
         SetProcess(false);
     }
 
     public void DetachFromPlayer()
     {
-        Head.PermanentlyCloseEyes();
-        
         foreach (Node node in GetChildren())
         {
             if (node.Name == "Armature") continue;
@@ -378,232 +463,146 @@ public class PlayerBody : Spatial
             node.QueueFree();
         }
 
-        var deadSkeleton = GetNode<Skeleton>("Armature/Skeleton");
-        
-        var mesh = deadSkeleton.GetNode<MeshInstance>("Body_third");
-        mesh.CastShadow = GeometryInstance.ShadowCastingSetting.On;
-        mesh.SetScript(null);
+        playerSkeleton.GetNode<MeshInstance3D>("Body").QueueFree();
+
+        var thirdBody = playerSkeleton.GetNode<MeshInstance3D>("Body_third");
+        thirdBody.Layers = 1;
+        thirdBody.SetScript(new Variant());
+        SetScript(new Variant());
     }
 
-    public override void _Ready()
+    private void AnimateMoving()
     {
-        player = GetNode<Player>("../");
-        playerRace = Global.Get().playerRace;
-        playerSkeleton = GetNode<Skeleton>("Armature/Skeleton");
-        headBone = playerSkeleton.GetNode<PhysicalBone>("Physical Bone neck");
-
-        animTree = GetNode<AnimationTree>("animTree");
-        playback = (AnimationNodeStateMachinePlayback)animTree.Get("parameters/StateMachine/playback");
-        headBlend = (Vector2)animTree.Get("parameters/BlendSpace2D/blend_position");
-        playback.Start(Character.IDLE_ANIM1);
-    }
-
-    public override void _Process(float delta)
-    {
-        if (player.Health > 0)
+        if (onetimeBodyRotBack)
         {
-            if (player.MayRotateHead) updateHeadRotation(delta);
-
-            //update smiling
-            if (bodyRot > 130 || bodyRot < -105)
-            {
-                if (smileCooldown < 5)
-                {
-                    smileCooldown += delta;
-                }
-                else
-                {
-                    Head.SmileOn();
-                }
-            }
-            else
-            {
-                if (smileCooldown != 0)
-                {
-                    smileCooldown = 0;
-                    Head.SmileOff();
-                }
-            }
-
-            //update shy when in coat
-            if (player.Inventory.GetArmorProps().Contains("makeShy") && playerMakingShy)
-            {
-                if (shyCooldown > 0)
-                {
-                    shyCooldown -= delta;
-                }
-                else
-                {
-                    shyCooldown = 1.5f;
-                    Head.ShyOn();
-                }
-            }
-
-            if (jumpingCooldown > 0)
-            {
-                jumpingCooldown -= delta;
-            }
-
+            bodyRot = RotationDegrees.Y;
+            onetimeBodyRotBack = false;
+        }
+        
+        //Для анимирования сползания по лестнице проверяем через велосити
+        if (IsVelocityMoving)
+        {
             if (player.IsCrouching)
             {
-                notJumpingCooldown = 0.1f;
+                playback.Travel("Crouch");
+                crouchingCooldown = CROUCH_COOLDOWN;
             }
-            else if (notJumpingCooldown > 0)
+            else if (player.MayMove)
             {
-                notJumpingCooldown -= delta;
-            }
+                crouchingCooldown = 0;
 
-            if (crouchingCooldown > 0)
-            {
-                crouchingCooldown -= delta;
-            }
-
-            if (IsWalking)
-            {
-                if (player.IsCrouching)
+                switch (playerRace)
                 {
-                    playback.Travel("Crouch");
-                    crouchingCooldown = CROUCH_COOLDOWN;
-                }
-                else
-                {
-                    crouchingCooldown = 0;
-
-                    switch (playerRace)
-                    {
-                        case Race.Pegasus:
-                            AnimateWalkPegasus(player as Player_Pegasus);
-                            break;
-                        case Race.Earthpony:
-                            AnimateWalkEarthpony(player as Player_Earthpony);
-                            break;
-                        case Race.Unicorn:
-                            AnimateWalkUnicorn();
-                            break;
-                    }
-                }
-
-                bodyRot = 0;
-                onetimeBodyRotBack = true;
-            }
-            else if (!player.IsHitting && !player.IsSitting)
-            {
-                if (player.IsCrouching)
-                {
-                    if (!player.BodyFollowsCamera && crouchingCooldown <= 0)
-                    {
-                        playback.Travel("Sit");
-                    }
-                    else
-                    {
-                        playback.Travel("Crouch-idle");
-                    }
-                }
-                else
-                {
-                    crouchingCooldown = 0;
-
-                    switch (playerRace)
-                    {
-                        case Race.Pegasus:
-                            AnimateIdlePegasus(player as Player_Pegasus);
-                            break;
-                        case Race.Earthpony:
-                            AnimateIdleEarthpony();
-                            break;
-                        case Race.Unicorn:
-                            AnimateIdleEarthpony();
-                            break;
-                    }
-                }
-
-                if (onetimeBodyRotBack)
-                {
-                    bodyRot = RotationDegrees.y;
-                    onetimeBodyRotBack = false;
+                    case Race.Pegasus:
+                        AnimateWalkPegasus(player as Player_Pegasus);
+                        break;
+                    case Race.Earthpony:
+                        AnimateWalkEarthpony(player as Player_Earthpony);
+                        break;
+                    case Race.Unicorn:
+                        AnimateWalkUnicorn();
+                        break;
                 }
             }
-
-            if (player.MayMove)
+        }
+        else if (!player.IsHitting && !player.IsSitting)
+        {
+            if (player.IsCrouching)
             {
-                if (Input.IsActionPressed("ui_left") && checkPegasusFlying)
+                if (!player.BodyFollowsCamera && crouchingCooldown <= 0)
                 {
-                    bodyRot = 90f;
-                    if (Input.IsActionPressed("ui_up"))
-                    {
-                        bodyRot = 45f;
-                    }
-                    else if (Input.IsActionPressed("ui_down"))
-                    {
-                        bodyRot = -45f;
-                    }
+                    playback.Travel("Sit");
                 }
-
-                if (Input.IsActionPressed("ui_right") && checkPegasusFlying)
+                else if (player.MayMove)
                 {
-                    bodyRot = -90f;
-                    if (Input.IsActionPressed("ui_up"))
-                    {
-                        bodyRot = -45f;
-                    }
-                    else if (Input.IsActionPressed("ui_down"))
-                    {
-                        bodyRot = 45f;
-                    }
+                    playback.Travel("Crouch-idle");
                 }
-            }
-
-
-            if (player.BodyFollowsCamera)
-            {
-                SetRotZero();
-            }
-            else if (IsWalking)
-            {
-                Vector3 rot = RotationDegrees;
-
-                float speed = 0;
-                if (checkPegasusFlyingFast)
-                {
-                    speed = BODY_ROT_SPEED * 10f;
-                }
-                else
-                {
-                    speed = BODY_ROT_SPEED * player.Velocity.Length();
-                }
-
-                rot.y = Mathf.MoveToward(rot.y, bodyRot, speed * delta);
-                RotationDegrees = rot;
             }
             else
             {
-                Vector3 rot = RotationDegrees;
-                rot.y = bodyRot;
+                crouchingCooldown = 0;
 
-                RotationDegrees = rot;
-
-                ClumpBodyRot();
+                switch (playerRace)
+                {
+                    case Race.Pegasus:
+                        AnimateIdlePegasus(player as Player_Pegasus);
+                        break;
+                    case Race.Earthpony:
+                        AnimateIdleEarthpony();
+                        break;
+                    case Race.Unicorn:
+                        AnimateIdleEarthpony();
+                        break;
+                }
             }
         }
     }
 
-    public override void _Input(InputEvent @event)
+    private void UpdateBodyRotValue()
     {
-        if (@event is InputEventMouseMotion &&
-            Input.MouseMode == Input.MouseModeEnum.Captured
-            && player.MayRotateHead)
-        {
-            var mouseEvent = @event as InputEventMouseMotion;
-            float mouseSensivity = player.MouseSensivity;
-            float speedX = Mathf.Clamp(mouseEvent.Relative.x, -MAX_MOUSE_SPEED, MAX_MOUSE_SPEED) * -mouseSensivity;
+        if (!player.MayMove || !IsMovementInput) return;
 
-            bool mayRotate = (player.ThirdView && !player.IsSitting && !player.Weapons.GunOn) ||
-                             (mouseEvent.Relative.x < 0 && RotClumpsMin) ||
-                             (mouseEvent.Relative.x > 0 && RotClumpsMax);
-            if (mayRotate)
+        bodyRot = 0;
+        onetimeBodyRotBack = true;
+        
+        if (Input.IsActionPressed("ui_left") && checkPegasusFlying)
+        {
+            bodyRot = 90f;
+            if (Input.IsActionPressed("ui_up"))
             {
-                bodyRot -= speedX;
+                bodyRot = 45f;
             }
+            else if (Input.IsActionPressed("ui_down"))
+            {
+                bodyRot = -45f;
+            }
+        }
+
+        if (Input.IsActionPressed("ui_right") && checkPegasusFlying)
+        {
+            bodyRot = -90f;
+            if (Input.IsActionPressed("ui_up"))
+            {
+                bodyRot = -45f;
+            }
+            else if (Input.IsActionPressed("ui_down"))
+            {
+                bodyRot = 45f;
+            }
+        }
+    }
+
+    private void SetRotationByBodyRot(float delta)
+    {
+        if (player.BodyFollowsCamera && player.MayMove)
+        {
+            SetRotZero();
+        }
+        else if (IsMovementInput && player.MayMove)
+        {
+            Vector3 rot = RotationDegrees;
+
+            float speed = 0;
+            if (checkPegasusFlyingFast)
+            {
+                speed = BODY_ROT_SPEED * 10f;
+            }
+            else
+            {
+                speed = BODY_ROT_SPEED * player.Velocity.Length();
+            }
+
+            rot.Y = Mathf.MoveToward(rot.Y, bodyRot, speed * delta);
+            RotationDegrees = rot;
+        }
+        else
+        {
+            Vector3 rot = RotationDegrees;
+            rot.Y = bodyRot;
+
+            RotationDegrees = rot;
+
+            ClumpBodyRot();
         }
     }
 }

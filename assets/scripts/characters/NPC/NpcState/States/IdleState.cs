@@ -1,6 +1,6 @@
 ﻿using Godot;
 
-public class IdleState(
+public partial class IdleState(
     NpcCovers covers,
     NpcWeapons weapons,
     NavigationMovingController movingController,
@@ -8,6 +8,10 @@ public class IdleState(
     NpcPatroling patroling
 ) : AbstractNpcState
 {
+    private const float START_POINT_DISTANCE = 0.1f;
+
+    private bool isTeleported;
+    
     public override void Enable(NPC npc)
     {
         base.Enable(npc);
@@ -15,8 +19,9 @@ public class IdleState(
         if (weapons is { HasWeapon: true })
         {
             weapons.SetWeaponOn(false);
-            covers?.StopHidingInCover();
         }
+        
+        covers?.StopHidingInCover();
 
         if (npc.tempVictim is Player player)
         {
@@ -32,11 +37,17 @@ public class IdleState(
         npc.tempVictim = null;
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (tempNpc.followTarget != null)
         {
             tempNpc.SetState(SetStateEnum.Follow);
+            return;
+        }
+        
+        if (tempNpc.tempVictim != null)
+        {
+            tempNpc.SetState(SetStateEnum.Attack);
             return;
         }
 
@@ -46,7 +57,7 @@ public class IdleState(
             return;
         }
 
-        if (patroling.IsWaiting(delta))
+        if (patroling.IsWaiting((float)delta))
         {
             return;
         }
@@ -61,12 +72,27 @@ public class IdleState(
 
     private void GoToStartPoint(NPC npc)
     {
+        //NPC уже поставлен на точку. GoTo меряет расстояние до последней точки пути на навмеше, а точка может быть
+        //вне его (кресло): при малом ComeDistance NPC шёл к навмешу и снова телепортировался обратно (B-32)
+        if (isTeleported && npc.GlobalPosition.DistanceTo(npc.myStartPos) < START_POINT_DISTANCE) return;
+
         movingController.GoTo(npc.myStartPos, 0, movingController.RunToPoint);
         
         if (movingController.cameToPlace)
         {
-            npc.GlobalTransform = Global.SetNewOrigin(npc.GlobalTransform, npc.myStartPos);
-            npc.Rotation = new Vector3(0, npc.myStartRot.y, 0);
+            //упёрся в стоящего у точки персонажа — ждёт, а не телепортируется сквозь него (B-53)
+            if (movingController.IsBlockedNearTarget) return;
+
+            if (!isTeleported)
+            {
+                npc.GlobalPosition = npc.myStartPos;
+                npc.Rotation = new Vector3(0, npc.myStartRot.Y, 0);
+                isTeleported = true;
+            }
+        }
+        else
+        {
+            isTeleported = false;
         }
     }
 }

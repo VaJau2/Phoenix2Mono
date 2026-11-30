@@ -3,7 +3,7 @@ using System.Linq;
 using Godot;
 using Godot.Collections;
 
-public class TradeMode: InventoryMode 
+public partial class TradeMode: InventoryMode 
 {
     const float PRICE_DIFF = 0.8f;
 
@@ -75,7 +75,7 @@ public class TradeMode: InventoryMode
 
     public override void CloseMenu()
     {
-        menu.EmitSignal(nameof(InventoryMenu.MenuIsClosed));
+        menu.EmitSignal(InventoryMenu.SignalName.MenuIsClosed);
         _on_modal_no_pressed();
         tradeBack.Visible = false;
         base.CloseMenu();
@@ -115,7 +115,7 @@ public class TradeMode: InventoryMode
                 
                 if (@event is InputEventKey && !tradeButtons.Contains(tempButton)) 
                 {
-                    bindsHandler.BindHotkeys((ItemType)tempItemData["type"]);
+                    bindsHandler.BindHotkeys((ItemType)(int)tempItemData["type"]);
                 }
             }
         }
@@ -272,7 +272,7 @@ public class TradeMode: InventoryMode
         sliderBack.Visible = tempCountMax > tempCount;
         modalAsk.Visible = true;
 
-        await player.ToSignal(player.GetTree(), "idle_frame");
+        await player.ToSignal(player.GetTree(), SceneTree.SignalName.ProcessFrame);
         askYes.Disabled = false;
         askNo.Disabled = false;
     }
@@ -383,7 +383,7 @@ public class TradeMode: InventoryMode
     //грузим подсказки по управлению предметом
     protected override void LoadControlHint(bool isInventoryIcon)
     {
-        var type = (ItemType)tempItemData["type"];
+        var type = (ItemType)(int)tempItemData["type"];
         ControlText[] controlTexts;
 
         if (isInventoryIcon)
@@ -464,7 +464,7 @@ public class TradeMode: InventoryMode
         Dictionary itemPropNames = InterfaceLang.GetPhrasesSection("inventory", "itemProps");
         foreach(string prop in itemProps.Keys) 
         {
-            if (itemPropNames.Contains(prop)) 
+            if (itemPropNames.ContainsKey(prop)) 
             {
                 // игнор требований силовой брони, дабы её инфа поместилась в меню инвентаря
                 if (tempButton.myItemCode is "powerArmor" && (prop is "checkHasItem" or "onlyForEarthponies")) 
@@ -478,7 +478,7 @@ public class TradeMode: InventoryMode
                 {
                     tempItemName = itemProps["name"].ToString();
                     
-                    bool isBuyPrice = !itemButtons.Contains(tempButton);
+                    bool isBuyPrice = !inventoryButtons.Contains(tempButton);
                     tempItemPrice = GetItemPrice(itemProps, isBuyPrice);
                     
                     propValue = tempItemPrice.ToString(); 
@@ -494,16 +494,16 @@ public class TradeMode: InventoryMode
             }
         }
         
-        tempCountMax = (ItemType)itemProps["type"] == ItemType.ammo ? tempButton.GetCount() : 1;
+        tempCountMax = (ItemType)(int)itemProps["type"] == ItemType.ammo ? tempButton.GetCount() : 1;
         return result;
     } 
 
     private bool CheckSellItem()
     {
-        if (itemButtons.Contains(tempButton)) 
+        if (inventoryButtons.Contains(tempButton)) 
         {
             //если предмет квестовый, его нельзя продать
-            if (tempItemData.Contains("questItem"))
+            if (tempItemData.ContainsKey("questItem"))
             {
                 inventory.MessageCantSell(tempItemData["name"].ToString());
                 return true;
@@ -570,7 +570,7 @@ public class TradeMode: InventoryMode
     //проверяем, есть ли в инвентаре патроны, которые собираемся купить
     private bool checkAmmoInInventory()
     {
-        if (itemButtons.Contains(tempButton)) return false;
+        if (inventoryButtons.Contains(tempButton)) return false;
 
         if (buyAmmo) 
         {

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bqim17602j5fs"]
+
+[ext_resource type="Texture2D" uid="uid://bolqmaeg5bxmp" path="res://assets/models/characters/ponies/slave_traders/5/gasMask.png" id="1"]
+
+[resource]
+resource_name = "gasMask"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

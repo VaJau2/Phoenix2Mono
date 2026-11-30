@@ -2,7 +2,7 @@ using Godot;
 using Godot.Collections;
 
 //класс отвечает за поведение НПЦ
-public class NPC : Character, IInteractable, IChest
+public partial class NPC : Character, IInteractable, IChest
 {
     [Export] public Array<NodePath> patrolArray = [];
     [Export] public bool IsImmortal;
@@ -23,6 +23,7 @@ public class NPC : Character, IInteractable, IChest
     public SeekArea SeekArea { get; private set; }
     public BaseMovingController MovingController { get; private set; }
     public ChestHandler ChestHandler { get; private set; }
+
     public CachedHeadPosition HeadPosition;
     
     private NpcInteraction interaction;
@@ -47,10 +48,7 @@ public class NPC : Character, IInteractable, IChest
     private static Player Player => Global.Get().player;
     
     [Signal]
-    public delegate void FoundEnemy();
-    
-    [Signal]
-    public delegate void IsDying();
+    public delegate void FoundEnemyEventHandler();
     
     public override void _Ready()
     {
@@ -72,7 +70,7 @@ public class NPC : Character, IInteractable, IChest
         
         if (myStartPos != Vector3.Zero || myStartRot != Vector3.Zero) return;
             
-        myStartPos = GlobalTransform.origin;
+        myStartPos = GlobalTransform.Origin;
         myStartRot = Rotation;
     }
 
@@ -89,7 +87,7 @@ public class NPC : Character, IInteractable, IChest
         stateMachine.SetState(state);
     }
 
-    public Vector3 GetHeadPosition() => HeadPosition?.GetPosition() ?? GlobalTranslation;
+    public Vector3 GetHeadPosition() => HeadPosition?.GetPosition() ?? GlobalPosition;
 
     public override int GetDamage()
     {
@@ -100,7 +98,7 @@ public class NPC : Character, IInteractable, IChest
 
     public override void TakeDamage(Character damager, int damage, int shapeID = 0)
     {
-        EmitSignal(nameof(TakenDamage));
+        EmitSignal(SignalName.TakenDamage);
         
         if (IsImmortal) return;
         
@@ -110,24 +108,23 @@ public class NPC : Character, IInteractable, IChest
         }
 
         base.TakeDamage(damager, damage, shapeID);
-
-        if (Health > 0) 
+        
+        if (!IsDead && !ignoreDamager)
         {
-            if (!ignoreDamager)
-            {
-                SetStateAgainstDamager(damager);
-            }
+            SetStateAgainstDamager(damager);
         }
-        else
-        {
-            if (tempVictim == Player) 
-            {
-                Player.Stealth.RemoveSeekEnemy(this);
-            }
+    }
 
-            MakeDead();
-            AnimateDeath(damager, shapeID);
+    protected override void Die(Character damager, int shapeID = 0)
+    {
+        if (tempVictim == Player) 
+        {
+            Player.Stealth.RemoveSeekEnemy(this);
         }
+        
+        MakeDead();
+        AnimateDeath(damager, shapeID);
+        base.Die(damager, shapeID);
     }
     
     private void SetStateAgainstDamager(Character damager)
@@ -150,12 +147,12 @@ public class NPC : Character, IInteractable, IChest
 
     public override void CheckShotgunShot(bool isShotgun)
     {
-        skeleton.CheckShotgunShot(isShotgun);
+        skeleton?.CheckShotgunShot(isShotgun);
     }
 
     public void SetObjectActive(string objectPath, bool active)
     {
-        var showObject = GetNode<Spatial>(objectPath);
+        var showObject = GetNode<Node3D>(objectPath);
         if (showObject == null) return;
         showObject.Visible = active;
         objectsChangeActive[objectPath] = active;
@@ -190,10 +187,9 @@ public class NPC : Character, IInteractable, IChest
         }
     }
 
+    // вызывается во время загрузки трупика
     public void MakeDead(bool dropWeapon = true)
     {
-        EmitSignal(nameof(IsDying));
-        
         if (Weapons != null)
         {
             if (dropWeapon)
@@ -237,7 +233,7 @@ public class NPC : Character, IInteractable, IChest
         if (MovingController is not NavigationMovingController navigation) return;
         switch (body)
         {
-            case global::Player:
+            case Player { MayMove: true }:
                 navigation.stopAreaEntered = true;
                 break;
             case FurnDoor door:
@@ -253,7 +249,7 @@ public class NPC : Character, IInteractable, IChest
         if (door.IsAnimating)
         {
             navigation.stopAreaEntered = true;
-            await ToSignal(door, nameof(FurnBase.AnimationFinished));
+            await ToSignal(door, FurnBase.SignalName.AnimationFinished);
             navigation.stopAreaEntered = false;
         }
         
@@ -263,6 +259,19 @@ public class NPC : Character, IInteractable, IChest
         }
     }
     
+    //NPC упёрся в закрытую дверь — открывает её: подходя под углом, stopArea может пройти мимо двери (B-27)
+    public void OpenCollidedDoor()
+    {
+        for (int i = 0; i < GetSlideCollisionCount(); i++)
+        {
+            if (GetSlideCollision(i).GetCollider() is FurnDoor { IsOpen: false, IsAnimating: false } door)
+            {
+                OpenDoor(door);
+                return;
+            }
+        }
+    }
+
     public void _on_stopArea_body_exited(Node body)
     {
         if (body is Player && MovingController is NavigationMovingController navigation)

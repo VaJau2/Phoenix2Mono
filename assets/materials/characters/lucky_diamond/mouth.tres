@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bqutwqmdic3hl"]
+
+[ext_resource type="Texture2D" uid="uid://wr8e6xhjmoh8" path="res://assets/textures/characters/lucky_diamond/mouth/A.png" id="1"]
+
+[resource]
+resource_name = "mouth"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+texture_filter = 0

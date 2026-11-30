@@ -30,8 +30,10 @@ public static class MenuManager
                 return false;
             }
         }
+        
         openedMenu = menu;
         menu.OpenMenu();
+        
         return true;
     }
 
@@ -54,7 +56,7 @@ public static class MenuManager
     private static bool IsMenuExists(IMenu menu)
     {
         var menuNode = menu as Node;
-        return menuNode != null && Godot.Object.IsInstanceValid(menuNode);
+        return menuNode != null && GodotObject.IsInstanceValid(menuNode);
     }
 }
 

@@ -1,13 +1,13 @@
 using Godot;
 
-public class RoboEyeBody : Node
+public partial class RoboEyeBody : Node
 {
-    [Export] private AudioStreamSample dieSound;
-    [Export] private AudioStreamSample walkSound;
+    [Export] private AudioStreamWav dieSound;
+    [Export] private AudioStreamWav walkSound;
 
     public string IdleAnim = "idle";
 
-    public NPC npc;
+    private NPC npc;
     private NpcAudio audi;
     private AnimationPlayer anim;
     private RoboEyeMaterial tempMaterial;
@@ -18,12 +18,13 @@ public class RoboEyeBody : Node
         audi = npc.GetNode<NpcAudio>("audi");
         anim = npc.GetNode<AnimationPlayer>("anim");
         
-        npc.Connect(nameof(NPC.IsDying), this, nameof(OnNpcDying));
+        npc.Connect(Character.SignalName.DieEvent, new Callable(this, nameof(OnNpcDying)));
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (npc.Health <= 0) return;
+        if (tempMaterial == RoboEyeMaterial.Dead) return;
         
         if (npc.Velocity.Length() > Character.MIN_WALKING_SPEED)
         {
@@ -34,7 +35,7 @@ public class RoboEyeBody : Node
                 audi.PlayStream(walkSound);
             }
         }
-        else if (!anim.IsPlaying() && !string.IsNullOrEmpty(IdleAnim))
+        else if (!string.IsNullOrEmpty(IdleAnim) && anim.CurrentAnimation == "walk")
         {
             anim.Play(IdleAnim);
             audi.Stop();
@@ -49,6 +50,7 @@ public class RoboEyeBody : Node
         npc.CollisionMask = 1;
         npc.SetStartHealth(npc.HealthMax);
         
+        ChangeMaterial();
         anim.PlayBackwards("Die");
 
         await ToSignal(anim, "animation_finished");
@@ -58,7 +60,7 @@ public class RoboEyeBody : Node
 
     public void Disable()
     {
-        anim.CurrentAnimation = null;
+        anim.Stop();
     }
     
     public void ChangeMaterial(RoboEyeMaterial material = RoboEyeMaterial.Default)
@@ -71,17 +73,18 @@ public class RoboEyeBody : Node
         
         string path = "res://assets/models/characters/robots/roboEye/roboEye";
         path += (materialName != "") ? "-" + materialName : "";
-        path += ".material";
-        SpatialMaterial newMaterial = GD.Load<SpatialMaterial>(path);
+        path += ".tres";
+        StandardMaterial3D newMaterial = GD.Load<StandardMaterial3D>(path);
 
         var monitor = GetNode("../corpus/monitor");
-        monitor.GetNode<MeshInstance>("screen").SetSurfaceMaterial(0, newMaterial);
-        monitor.GetNode<MeshInstance>("lamp").SetSurfaceMaterial(0, newMaterial);
+        monitor.GetNode<MeshInstance3D>("screen").SetSurfaceOverrideMaterial(0, newMaterial);
+        monitor.GetNode<MeshInstance3D>("lamp").SetSurfaceOverrideMaterial(0, newMaterial);
         tempMaterial = material;
     }
     
     private void OnNpcDying()
     {
+        ChangeMaterial(RoboEyeMaterial.Dead);
         audi.PlayStream(dieSound);
         anim.Play("Die");
     }

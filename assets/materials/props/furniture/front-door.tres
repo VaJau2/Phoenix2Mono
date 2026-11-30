@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bpqe7wijx2tbk"]
+
+[ext_resource type="Texture2D" uid="uid://bwnae2jtwji2c" path="res://assets/textures/props/furniture/stable-front-door.png" id="1"]
+
+[resource]
+resource_name = "front-door"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.2
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

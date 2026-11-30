@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://ewltkmqaaftv"]
+
+[ext_resource type="Texture2D" uid="uid://bk2ld14xu8nsy" path="res://assets/textures/props/furniture/box-down.png" id="1"]
+
+[resource]
+resource_name = "box-down"
+albedo_texture = ExtResource("1")
+metallic = 0.2
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

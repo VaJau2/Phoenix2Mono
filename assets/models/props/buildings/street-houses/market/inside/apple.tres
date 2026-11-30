@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c2oefs35jpk4y"]
+
+[resource]
+resource_name = "apple"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.906332, 0.0483377, 0.0483377, 1)
+roughness = 0.5
+texture_filter = 0

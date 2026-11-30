@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c3teknq5urw1f"]
+
+[resource]
+resource_name = "body"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+texture_filter = 0

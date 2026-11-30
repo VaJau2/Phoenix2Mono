@@ -1,14 +1,13 @@
 using System;
-using System.Linq;
 using Godot;
 using Godot.Collections;
 
-public class SaveMenu : Control
+public partial class SaveMenu : Control
 {
     public const string AUTOSAVE_PREFIX = "autosave";
     
     [Signal]
-    public delegate void BackPressed();
+    public delegate void BackPressedEventHandler();
 
     private MenuBase parentMenu;
 
@@ -63,9 +62,13 @@ public class SaveMenu : Control
         UpdateTable();
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
-        if (!MenuManager.SomeMenuOpen && Input.IsActionJustPressed("ui_quicksave"))
+        if (Global.Get().paused) return;
+        if (Global.Get().player == null) return;
+        if (Global.Get().player.Health <= 0) return;
+        
+        if (Input.IsActionJustPressed("ui_quicksave"))
         {
             SaveGame("quicksave", GetTree());
             CreateTableLine("quicksave");
@@ -77,7 +80,7 @@ public class SaveMenu : Control
     public void _on_back_pressed()
     {
         parentMenu.SoundClick();
-        EmitSignal(nameof(BackPressed));
+        EmitSignal(SignalName.BackPressed);
     }
 
     public void _on_mouse_entered(string section, string messageLink)
@@ -98,23 +101,16 @@ public class SaveMenu : Control
         lineEdit.EmitSignal("text_changed", fileName);
     }
 
-    private static bool IsValidFilename(string line)
-    {
-        var forbiddenChars = new[] {':', '/', '\\', '?', '*', '\"', '|', '%', '<', '>'};
-        var lineArray = line.ToCharArray();
-        return !forbiddenChars.Any(tempLineChar => lineArray.Any(tempCheckChar => tempLineChar == tempCheckChar));
-    }
-
     public void _on_LineEdit_text_changed(string newText)
     {
         var textNotEmpty = newText.Length > 0;
         if (textNotEmpty)
         {
-            if (!IsValidFilename(newText))
+            if (!SaveFileValidation.IsValidFilename(newText))
             {
-                int oldCaretPosition = lineEdit.CaretPosition;
+                int oldCaretPosition = lineEdit.CaretColumn;
                 lineEdit.Text = tempText;
-                lineEdit.CaretPosition = oldCaretPosition - 1;
+                lineEdit.CaretColumn = oldCaretPosition - 1;
                 return;
             }
 
@@ -130,6 +126,7 @@ public class SaveMenu : Control
 
     public void _on_Save_pressed()
     {
+        parentMenu.SoundClick();
         SaveGame(lineEdit.Text, GetTree());
         CreateTableLine(lineEdit.Text);
     }
@@ -186,56 +183,68 @@ public class SaveMenu : Control
         {
             Button newButton = table.SpawnButton(fileTableLine);
             Global.saveFilesArray.Add(fileTableLine);
-            newButton.Pressed = true;
+            newButton.ButtonPressed = true;
             table._on_table_button_click(newButton.Name);
         }
     }
 
     public void SaveGame(string fileName, SceneTree tree)
     {
-        var saveFile = new File();
-        
+        //данные объектов собираются до открытия файла — исключение посреди записи оставляло обрезанный файл (B-37);
+        //ошибка одного объекта не мешает сохранить остальные
+        var objectsData = new Dictionary<string, Dictionary>();
+        foreach (Node tempNode in tree.GetNodesInGroup("savable"))
+        {
+            if (tempNode is not ISavable savableNode) continue;
+
+            try
+            {
+                var saveData = savableNode.GetSaveData();
+                var isCreated = tempNode.Name.ToString().StartsWith("Created_");
+
+                if (isCreated)
+                {
+                    saveData.Add("name", tempNode.Name);
+                    saveData.Add("parentPath", GetNode("/root/Main/Scene").GetPathTo(tempNode.GetParent()));
+                    saveData.Add("fileName", GetFilename(tempNode));
+                }
+
+                if (tempNode.Name == "Player")
+                {
+                    objectsData.Add(tempNode.Name, saveData);
+                }
+                else
+                {
+                    //сохраняемые объекты могут иметь одинаковые имена
+                    //поэтому вместо имен сохраняем локальные пути от нода сцены
+                    objectsData.Add(GetNode("/root/Main/Scene").GetPathTo(tempNode), saveData);
+                }
+            }
+            catch (Exception e)
+            {
+                GD.PushError($"SaveMenu: ошибка сохранения объекта '{tempNode.GetPath()}': {e}");
+            }
+        }
+
         var filePath = $"user://saves/{GetLikeLatinString(fileName)}.sav";
-        saveFile.OpenCompressed(filePath, File.ModeFlags.Write);
+        using var saveFile = FileAccess.OpenCompressed(filePath, FileAccess.ModeFlags.Write);
         saveFile.StoreLine(fileName);                                     //название сохранения
         saveFile.StoreLine(DateTime.Now.ToShortDateString());             //дата
         saveFile.StoreLine(LevelsLoader.tempLevelNum.ToString());         //номер текущего уровня
         saveFile.StoreLine(AUTOSAVE_PREFIX + Global.Get().autosaveName);  //название слота автосохранения
         saveFile.StoreLine(Global.RaceToString(Global.Get().playerRace)); //раса
-        
-        //данные удаленных объектов
-        saveFile.StoreLine(JSON.Print(Global.deletedObjects));
-        
-        //данные игровых объектов
-        var objectsData = new Dictionary<string, Dictionary>();
-        foreach (Node tempNode in tree.GetNodesInGroup("savable"))
-        {
-            if (tempNode is not ISavable savableNode) continue;
-            
-            var saveData = savableNode.GetSaveData();
-            var isCreated = tempNode.Name.BeginsWith("Created_");
 
-            if (isCreated)
-            {
-                saveData.Add("name", tempNode.Name);
-                saveData.Add("parentPath", GetNode("/root/Main/Scene").GetPathTo(tempNode.GetParent()));
-                saveData.Add("fileName", tempNode.Filename);
-            }
-            
-            if (tempNode.Name == "Player")
-            {
-                objectsData.Add(tempNode.Name, saveData);
-            }
-            else
-            {
-                //сохраняемые объекты могут иметь одинаковые имена
-                //поэтому вместо имен сохраняем локальные пути от нода сцены
-                objectsData.Add(GetNode("/root/Main/Scene").GetPathTo(tempNode), saveData);
-            }
-        }
-        
-        saveFile.StoreLine(JSON.Print(objectsData));
-        saveFile.Close();
+        //данные удаленных объектов
+        saveFile.StoreLine(Json.Stringify(Global.deletedObjects));
+
+        saveFile.StoreLine(Json.Stringify(objectsData));
+    }
+
+    private static string GetFilename(Node node)
+    {
+        return node.Name.ToString().Contains("Created_Player") 
+            ? "res://objects/characters/Player/PlayerDead.tscn" 
+            : node.SceneFilePath;
     }
     
     public static string GetLikeLatinString(string cyrillicLine)

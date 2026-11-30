@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bfhmpkun33dfe"]
+
+[ext_resource type="Texture2D" uid="uid://c48xxal1c5wce" path="res://assets/textures/props/furniture/cloneFlask.png" id="1"]
+
+[resource]
+resource_name = "front-door"
+render_priority = 2
+cull_mode = 2
+depth_draw_mode = 1
+albedo_texture = ExtResource("1")
+metallic = 0.2
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

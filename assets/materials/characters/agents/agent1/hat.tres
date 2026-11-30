@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://crxcdm7da1226"]
+
+[ext_resource type="Texture2D" uid="uid://t6elypqj7btw" path="res://assets/textures/characters/agent1/hat.png" id="1"]
+
+[resource]
+resource_name = "hat"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+texture_filter = 0

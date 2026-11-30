@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c1worohb1x05t"]
+
+[ext_resource type="Texture2D" uid="uid://diknuu6oni3xh" path="res://assets/textures/characters/player/emotions/player_body_smiling_closed_eyes.png" id="1"]
+
+[resource]
+resource_name = "test"
+albedo_texture = ExtResource("1")
+metallic_specular = 0.3
+roughness = 0.95
+emission_enabled = true
+texture_filter = 0

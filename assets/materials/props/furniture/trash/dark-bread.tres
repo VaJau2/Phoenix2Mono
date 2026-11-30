@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bbvqh6r3x77pf"]
+
+[resource]
+resource_name = "dark-bread"
+cull_mode = 2
+albedo_color = Color(0.526659, 0.330866, 0.12683, 1)
+metallic = 0.2
+metallic_specular = 0.3
+roughness = 0.95
+emission_enabled = true
+texture_filter = 0

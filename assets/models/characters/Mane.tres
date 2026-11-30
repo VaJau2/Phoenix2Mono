@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b0u062wvvivai"]
+
+[ext_resource type="Texture2D" uid="uid://bs8xwrqhp2acb" path="res://assets/models/characters/Mane.png" id="1"]
+
+[resource]
+resource_name = "Mane"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

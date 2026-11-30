@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dm6b74xqft8pw"]
+
+[resource]
+resource_name = "metal-dark"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.209307, 0.339994, 0.16621, 1)
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://41rbcywthgyy"]
+
+[ext_resource type="Texture2D" uid="uid://0blvawyyijvc" path="res://assets/models/props/buildings/street-houses/mansion1/inside/brick.png" id="1"]
+
+[resource]
+resource_name = "brick"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+roughness = 0.895455
+texture_filter = 0

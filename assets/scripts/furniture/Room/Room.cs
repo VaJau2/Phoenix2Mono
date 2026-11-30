@@ -2,21 +2,23 @@ using Godot;
 using System.Collections.Generic;
 using System.Linq;
 
-public class Room : SaveActive
+public partial class Room : SaveActive
 {
     [Export] private float depth = 100 / 1.5f;
     
-    [Export] private List<NodePath> radioPaths;
+    [Export] private Godot.Collections.Array<NodePath> radioPaths;
     private List<RadioBase> radioList = new();
     private RadioManager radioManager;
 
-    [Export] private List<NodePath> activateTriggersPaths = new ();
+    [Export] private Godot.Collections.Array<NodePath> activateTriggersPaths = new ();
     public List<TriggerBase> activateTriggers { get; } = new ();
     
     [Export] private bool changeEnvironment;
     [Export] private float backgroundEnergy;
     [Export] private float ambientEnergy;
     private WorldEnvironment skybox;
+
+    private PlayerSpawner playerSpawner;
 
     private AudioEffectsController audioEffectsController => Global.Get().player?.AudioEffectsController;
     
@@ -45,17 +47,30 @@ public class Room : SaveActive
         }
 
         skybox = GetNode<WorldEnvironment>("/root/Main/Scene/WorldEnvironment");
+        playerSpawner = GetNode<PlayerSpawner>("/root/Main/Scene/PlayerSpawner");
 
         var levelsLoader = GetNode<LevelsLoader>("/root/Main");
-        levelsLoader.Connect(nameof(LevelsLoader.SaveDataLoaded), this, nameof(OnSaveDataLoaded));
+        levelsLoader.Connect(LevelsLoader.SignalName.SaveDataLoaded, new Callable(this, nameof(OnSaveDataLoaded)));
     }
 
     private async void OnSaveDataLoaded()
     {
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         
         if (!Visible) return;
 
+        if (Global.Get().player == null)
+        {
+            playerSpawner.Connect(PlayerSpawner.SignalName.Spawned, new Callable(this, nameof(OnPlayerSpawned)));
+            return;
+        }
+
+        Enter(false);
+    }
+
+    private void OnPlayerSpawned()
+    {
+        playerSpawner.Disconnect(PlayerSpawner.SignalName.Spawned, new Callable(this, nameof(OnPlayerSpawned)));
         Enter(false);
     }
     
@@ -67,7 +82,7 @@ public class Room : SaveActive
         
         if (changeEnvironment)
         {
-            skybox.Environment.BackgroundEnergy = backgroundEnergy;
+            skybox.Environment.BackgroundEnergyMultiplier = backgroundEnergy;
             skybox.Environment.AmbientLightEnergy = ambientEnergy;
         }
         

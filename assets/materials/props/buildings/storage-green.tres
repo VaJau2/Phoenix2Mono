@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dk3vb7j44wc3e"]
+
+[ext_resource type="Texture2D" uid="uid://ddqeuc030xeqv" path="res://assets/textures/props/buildings/storage.png" id="1"]
+
+[resource]
+resource_name = "storage"
+cull_mode = 2
+albedo_color = Color(0.172549, 0.490196, 0.207843, 1)
+albedo_texture = ExtResource("1")
+metallic = 0.94
+roughness = 0.83
+emission_enabled = true
+texture_filter = 0

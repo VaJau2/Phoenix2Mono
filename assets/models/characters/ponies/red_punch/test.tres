@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bsgwefmhkrqpp"]
+
+[ext_resource type="Texture2D" uid="uid://ci7f0euiq84wh" path="res://assets/models/characters/ponies/red_punch/test.png" id="1"]
+
+[resource]
+resource_name = "test"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

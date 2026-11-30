@@ -4,7 +4,7 @@ using Godot.Collections;
 
 //Пока игрок находится внутри области триггера
 //Тревога на уровне не будет включаться
-public class BlockAlarmAreaTrigger : TriggerBase
+public partial class BlockAlarmAreaTrigger : TriggerBase
 {
     [Export] private NodePath managerPath;
     private EnemiesManager enemiesManager;
@@ -20,7 +20,7 @@ public class BlockAlarmAreaTrigger : TriggerBase
     public override void LoadData(Dictionary data)
     {
         base.LoadData(data);
-        changedAlarm = Convert.ToBoolean(data["changedAlarm"]);
+        changedAlarm = data["changedAlarm"].AsBool();
     }
 
     public override void _Ready()

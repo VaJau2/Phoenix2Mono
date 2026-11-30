@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cqg4vjjei8qdt"]
+
+[resource]
+resource_name = "Lever"
+albedo_color = Color(0.54902, 0.54902, 0.54902, 1)
+metallic = 1.0
+roughness = 0.25
+texture_filter = 0

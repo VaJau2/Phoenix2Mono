@@ -11,12 +11,9 @@ public class Global
 
     private Global() {}
 
-    public static Global Get() 
+    public static Global Get()
     {
-        if (instance == null) {
-            instance = new Global();
-        }
-        return instance;
+        return instance ??= new Global();
     }
     //-----------------------------
 
@@ -38,7 +35,7 @@ public class Global
 
     public static void AddDeletedObject(Node objectToDelete)
     {
-        if (objectToDelete.Name.BeginsWith("Created_") || deletedObjects.Contains(objectToDelete.GetPath()))
+        if (objectToDelete.Name.ToString().StartsWith("Created_") || deletedObjects.Contains(objectToDelete.GetPath()))
         {
             return;
         }
@@ -144,40 +141,44 @@ public class Global
 
     public static Dictionary LoadJsonFile(string filePath)
     {
+        if (string.IsNullOrEmpty(filePath))
+        {
+            GD.PrintErr("empty path");
+            return null;
+        }
+        
         if (jsonCachePath == filePath)
         {
             return jsonCache;
         }
         
-        File tempFile = new File();
         string path = "res://" + filePath;
 
-        Error fileError = tempFile.Open(path, File.ModeFlags.Read);
-        if (fileError == Error.Ok) 
+        using var tempFile = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        if (tempFile != null)
         {
             var textJson = tempFile.GetAsText();
-            tempFile.Close();
-            var resultJson = JSON.Parse(textJson);
+            var json = new Json();
 
-            if (resultJson.Error == Error.Ok) 
-            {  
+            if (json.Parse(textJson) == Error.Ok)
+            {
                 jsonCachePath = filePath;
-                jsonCache = (Dictionary)resultJson.Result;
+                jsonCache = json.Data.AsGodotDictionary();
                 return jsonCache;
             }
-            
-            GD.PrintErr("parse json (" + filePath  + ") error: " + resultJson.ErrorString + ", in line: " + resultJson.ErrorLine);
+
+            GD.PrintErr("parse json (" + filePath  + ") error: " + json.GetErrorMessage() + ", in line: " + json.GetErrorLine());
             return null;
         }
-        
+
         GD.PrintErr("error loading JSON file in: " + path);
         return null;
     }
 
-    public static Transform SetNewOrigin(Transform transform, Vector3 newOrigin)
+    public static Transform3D SetNewOrigin(Transform3D transform, Vector3 newOrigin)
     {
-        Transform tempTrans = transform;
-        tempTrans.origin = newOrigin;
+        Transform3D tempTrans = transform;
+        tempTrans.Origin = newOrigin;
         return tempTrans;
     }
 
@@ -186,10 +187,10 @@ public class Global
         var newTimer = new Timer {Autostart = true, OneShot = true, WaitTime = time};
         if (pauseProcess)
         {
-            newTimer.PauseMode = Node.PauseModeEnum.Process;
+            newTimer.ProcessMode = Node.ProcessModeEnum.Always;
         }
 
-        if (Object.IsInstanceValid(_object))
+        if (GodotObject.IsInstanceValid(_object))
         {
             _object?.AddChild(newTimer);
         }
@@ -198,7 +199,7 @@ public class Global
             player.GetNode("/root/Main/Scene").AddChild(newTimer);
         }
 
-        newTimer.Connect("timeout", newTimer, "queue_free");
+        newTimer.Connect("timeout", new Callable(newTimer, "queue_free"));
         return newTimer.ToSignal(newTimer, "timeout");
     }
 
@@ -215,10 +216,10 @@ public class Global
     //возвращает название кнопки клавиатуры по её экшну
     public static string GetKeyName(string actionName) 
     {
-        var actions = InputMap.GetActionList(actionName);
+        var actions = InputMap.ActionGetEvents(actionName);
         if (actions.Count == 0) return null;
         if (!(actions[0] is InputEventKey action)) return null;
-        return OS.GetScancodeString(action.Scancode);
+        return KeyNames.GetName(action.Keycode);
     }
 
     public static float ParseFloat(string value) => float.Parse(value, CultureInfo.InvariantCulture);
@@ -281,23 +282,21 @@ public class Global
     public static Array<string> GetSaveFiles()
     {
         var files = new Array<string>();
-        var dir = new Directory();
-        dir.Open("user://");
 
-        if (!dir.DirExists("user://saves/"))
+        if (!DirAccess.DirExistsAbsolute("user://saves/"))
         {
-            Error result = dir.MakeDir("user://saves/");
+            DirAccess.MakeDirAbsolute("user://saves/");
             return new Array<string>();
         }
-        
-        dir.Open("user://saves/");
+
+        using var dir = DirAccess.Open("user://saves/");
         dir.ListDirBegin();
 
         while (true)
         {
             string file = dir.GetNext();
             if (file == "") break;
-            if (!file.BeginsWith("."))
+            if (!file.StartsWith("."))
             {
                 files.Add("user://saves/" + file);
             }
@@ -309,24 +308,22 @@ public class Global
 
     private static FileTableLine? GetFileMetadata(string fileName)
     {
-        var file = new File();
-        file.OpenCompressed(fileName, File.ModeFlags.Read);
-        
-        if (!file.IsOpen() || file.EofReached())
+        using var file = FileAccess.OpenCompressed(fileName, FileAccess.ModeFlags.Read);
+
+        if (file == null || file.EofReached())
         {
             return null;
         }
-        
+
         string name = file.GetLine();
         string date = file.GetLine();
         string level = file.GetLine();
-        file.Close();
         return new FileTableLine(name, date, level);
     }
 
     public static void DeleteSaveFile(string fileName)
     {
-        new Directory().Remove("user://saves/" + fileName);
+        DirAccess.RemoveAbsolute("user://saves/" + fileName);
     }
 }
 

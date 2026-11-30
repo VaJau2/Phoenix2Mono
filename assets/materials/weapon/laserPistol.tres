@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cpveuoc15iw8s"]
+
+[ext_resource type="Texture2D" uid="uid://b46h4difsyhae" path="res://assets/textures/weapon/AEP7__color.tga" id="1"]
+[ext_resource type="Texture2D" uid="uid://buejan0kal02y" path="res://assets/textures/weapon/AEP7__nmap.tga" id="2"]
+
+[resource]
+resource_name = "pistol"
+cull_mode = 2
+albedo_color = Color(0.929412, 0.929412, 0.929412, 1)
+albedo_texture = ExtResource("1")
+metallic = 0.5
+metallic_specular = 0.05
+roughness = 0.9
+emission_enabled = true
+normal_enabled = true
+normal_texture = ExtResource("2")
+texture_filter = 0

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b4fk70cqys3ox"]
+
+[ext_resource type="Texture2D" uid="uid://c3fakyoejk74g" path="res://assets/textures/characters/player/horn.png" id="1"]
+
+[resource]
+resource_name = "test"
+albedo_texture = ExtResource("1")
+metallic_specular = 0.3
+roughness = 0.95
+emission_enabled = true
+texture_filter = 0

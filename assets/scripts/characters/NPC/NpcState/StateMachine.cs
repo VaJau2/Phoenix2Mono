@@ -2,7 +2,7 @@
 using Godot;
 using Godot.Collections;
 
-public class StateMachine: Node, ISavable
+public partial class StateMachine: Node, ISavable
 {
     [Export] private Array<SetStateEnum> availableSetStates;
     [Export] private Array<NpcStateEnum> availableNpcStates;
@@ -49,13 +49,17 @@ public class StateMachine: Node, ISavable
         var dependencies = new NpcStateDependencies(npc);
         currentState = DependencyInjection.CreateClass<AbstractNpcState>(stateType, dependencies);
         currentState.Enable(npc);
-        AddChild(currentState);
+
+        if (currentState.GetParent() != this)
+        {
+            AddChild(currentState);
+        }
     }
 
     public Dictionary GetSaveData()
     {
         var saveData = new Dictionary();
-        saveData["state"] = GetCurrentSetState();
+        saveData["state"] = (int)GetCurrentSetState();
 
         if (currentState is ISavable savableState)
         {
@@ -71,10 +75,13 @@ public class StateMachine: Node, ISavable
 
     public void LoadData(Dictionary data)
     {
-        var newState = (SetStateEnum)Enum.Parse(typeof(SetStateEnum), data["state"].ToString());
+        var stateValue = data["state"];
+        var newState = stateValue.VariantType == Variant.Type.String
+            ? Enum.Parse<SetStateEnum>(stateValue.AsString())
+            : (SetStateEnum)stateValue.AsInt32();
         SetState(newState);
 
-        if (currentState is ISavable savableState && data.Contains("stateData"))
+        if (currentState is ISavable savableState && data.ContainsKey("stateData"))
         {
             savableState.LoadData((Dictionary)data["stateData"]);
         }

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://62qu1dn47xo5"]
+
+[ext_resource type="Texture2D" uid="uid://cbu45wsf0ehwc" path="res://assets/textures/props/furniture/fridge.png" id="1"]
+
+[resource]
+resource_name = "box-down"
+albedo_texture = ExtResource("1")
+metallic = 0.2
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

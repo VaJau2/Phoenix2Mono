@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://da4jhxaij5d7t"]
+
+[ext_resource type="Texture2D" uid="uid://dc65q3lek44kf" path="res://assets/models/props/plants/tree_pack_1.1/textures/tree20.png" id="1"]
+
+[resource]
+resource_name = "tree20"
+transparency = 4
+albedo_color = Color(0.8, 0.8, 0.8, 1)
+albedo_texture = ExtResource("1")
+metallic = 1.0
+texture_filter = 0

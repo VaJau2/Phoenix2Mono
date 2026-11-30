@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bm8jli7u53dqd"]
+
+[resource]
+resource_name = "hair"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.344221, 0.701432, 0.764241, 1)
+roughness = 0.5
+texture_filter = 0

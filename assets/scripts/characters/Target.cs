@@ -1,6 +1,6 @@
 using Godot;
 
-public class Target : Character
+public partial class Target : Character
 {
     public const int TARGET_HEALTH = 30;
         
@@ -19,6 +19,11 @@ public class Target : Character
     {
         SetStartHealth(newHealth);
         anim.Play(newHealth > 0 ? "Rise" : "Lie");
+        
+        if (newHealth > 0)
+        {
+            IsDead = false;
+        }
     }
     
     public void Off()

@@ -1,6 +1,6 @@
 using Godot;
 
-public class PauseMenu : MenuBase, IMenu
+public partial class PauseMenu : MenuBase, IMenu
 {
     public bool mustBeClosed => true;
     Global global = Global.Get();
@@ -19,7 +19,7 @@ public class PauseMenu : MenuBase, IMenu
 
 
     [Signal]
-    public delegate void ChangePause(bool value);
+    public delegate void ChangePauseEventHandler(bool value);
 
     public override void LoadInterfaceLanguage()
     {
@@ -81,25 +81,48 @@ public class PauseMenu : MenuBase, IMenu
         saveButton.Disabled = LevelsLoader.tempLevelNum == 0;
     }
 
-    public override void _Input(InputEvent @event)
+    public override void _Process(double delta)
     {
-        if (!Input.IsActionJustPressed("ui_cancel")) return;
-        //меню паузы загружается раньше уровня
-        if (global.player == null) 
+        if (Input.IsActionJustPressed("ui_cancel"))
         {
+            //меню паузы загружается раньше уровня
+            if (global.player == null) 
+            {
+                return;
+            }
+            
+            if (Visible)
+            {
+                CloseMenuByButton();
+            } 
+            else 
+            {
+                MenuManager.TryToOpenMenu(this, true);
+            }
+        }
+    }
+
+    private void CloseMenuByButton()
+    {
+        if (settingsMenu.Visible)
+        {
+            settingsMenu.CloseMenu();
             return;
         }
-            
-        if (Visible) 
+
+        if (loadMenu.Visible)
         {
             loadMenu.Visible = false;
-            saveMenu.Visible = false;
-            MenuManager.CloseMenu(this);
-        } 
-        else 
-        {
-            MenuManager.TryToOpenMenu(this, true);
+            return;
         }
+
+        if (saveMenu.Visible)
+        {
+            saveMenu.Visible = false;
+            return;
+        }
+        
+        MenuManager.CloseMenu(this);
     }
     
     public void _on_back_Pressed()
@@ -145,7 +168,7 @@ public class PauseMenu : MenuBase, IMenu
     private void SetPause(bool value)
     {
         global.SetPause(this, value);
-        EmitSignal(nameof(ChangePause), value);
+        EmitSignal(SignalName.ChangePause, value);
     }
 
     public void LockSaveButton(bool value)

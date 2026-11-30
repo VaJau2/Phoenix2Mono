@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://clqhatsg540ei"]
+
+[ext_resource type="Texture2D" uid="uid://c5sqlijqwkv4g" path="res://assets/textures/props/buildings/bunker/bunker-windows.png" id="1"]
+
+[resource]
+resource_name = "bunker-windows"
+transparency = 1
+albedo_texture = ExtResource("1")
+metallic = 0.2
+metallic_specular = 0.4
+roughness = 0.95
+emission_enabled = true
+texture_filter = 0

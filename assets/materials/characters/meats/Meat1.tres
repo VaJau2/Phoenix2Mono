@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://jjg8ut1m8jjt"]
+
+[ext_resource type="Texture2D" uid="uid://bfn1rc072cce8" path="res://assets/textures/enemies/meat/Meat1.png" id="1"]
+
+[resource]
+resource_name = "Meat1"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic = 0.1
+metallic_specular = 0.49
+emission_enabled = true
+texture_filter = 0

@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cvr6wmrw1lllu"]
+
+[ext_resource type="Texture2D" uid="uid://cnw173qwpcfk2" path="res://assets/textures/props/fence.png" id="1"]
+
+[resource]
+resource_name = "fence"
+render_priority = 3
+transparency = 2
+alpha_scissor_threshold = 0.98
+alpha_antialiasing_mode = 0
+cull_mode = 1
+albedo_texture = ExtResource("1")
+albedo_texture_force_srgb = true
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

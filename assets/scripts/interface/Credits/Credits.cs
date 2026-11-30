@@ -1,11 +1,11 @@
 using Godot;
 using Godot.Collections;
 
-public class Credits : Control
+public partial class Credits : Control
 {
     private const float TIMER_COOLDOWN = 3f;
     
-    private Array titles;
+    private Array<Node> titles;
     private int step;
 
     private AnimationPlayer anim;
@@ -21,7 +21,7 @@ public class Credits : Control
         MenuBase.LoadColorForChildren(this);
 
         anim = GetNode<AnimationPlayer>("Animator");
-        anim.Connect("animation_finished", this, nameof(NextCredit));
+        anim.Connect("animation_finished", new Callable(this, nameof(NextCredit)));
 
         skip = GetNode<Label>("Skip");
         skipAnim = skip.GetNode<AnimationPlayer>("anim");
@@ -35,7 +35,7 @@ public class Credits : Control
 
     public override void _Input(InputEvent @event)
     {
-        if (Input.IsActionJustPressed("jump") && skip.Modulate == visible)
+        if (@event.IsActionPressed("jump") && skip.Modulate == visible)
         {
             LoadMainMenu();
         }
@@ -47,9 +47,9 @@ public class Credits : Control
         SetProcess(true);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
-        timer += delta;
+        timer += (float)delta;
 
         if (timer < TIMER_COOLDOWN) return;
         

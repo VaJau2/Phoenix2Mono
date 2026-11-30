@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cx6i5bknrtrw5"]
+
+[ext_resource type="Texture2D" uid="uid://t02itolxg0ee" path="res://assets/textures/characters/player/cloth/suit_uniform.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://dpuhuqde7jtp7" path="res://assets/textures/characters/player/face_mask.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://hnxxrgwb3r2f" path="res://assets/textures/characters/player/emotions/player_body.png" id="3"]
+
+[resource]
+resource_name = "body"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+metallic_specular = 0.3
+roughness = 0.95
+emission_enabled = true
+detail_enabled = true
+detail_mask = ExtResource("2")
+detail_albedo = ExtResource("3")
+texture_filter = 0

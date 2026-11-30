@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://t33plbceyig2"]
+
+[ext_resource type="Texture2D" uid="uid://c4pwychpk0gsa" path="res://assets/materials/characters/zebra/Tail.png" id="1"]
+
+[resource]
+resource_name = "Tail"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+emission_enabled = true
+texture_filter = 0

@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://du3ua86mele7l"]
+
+[ext_resource type="Texture2D" uid="uid://bg4lmmq5wf04h" path="res://assets/textures/weapon/pistol.png" id="1"]
+
+[resource]
+resource_name = "pistol"
+cull_mode = 2
+albedo_color = Color(0.929412, 0.929412, 0.929412, 1)
+albedo_texture = ExtResource("1")
+metallic = 0.5
+metallic_specular = 0.05
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

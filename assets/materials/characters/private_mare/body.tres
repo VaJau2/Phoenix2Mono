@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://drgi4kdhu5j7c"]
+
+[ext_resource type="Texture2D" uid="uid://bp6oa6u5cy8p6" path="res://assets/textures/characters/private_mare/body.png" id="1"]
+
+[resource]
+resource_name = "body"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+texture_filter = 0

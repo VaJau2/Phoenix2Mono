@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cui64yyve4qbt"]
+
+[ext_resource type="Texture2D" uid="uid://fmtsfehv6jvx" path="res://assets/textures/props/location/location-tiles.png" id="1"]
+
+[resource]
+resource_name = "land-material"
+albedo_texture = ExtResource("1")
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

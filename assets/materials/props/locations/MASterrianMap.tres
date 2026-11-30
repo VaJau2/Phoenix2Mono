@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dlg5588prkl5d"]
+
+[ext_resource type="Texture2D" uid="uid://ca7afqt3kl540" path="res://assets/textures/props/location/MASterrainMap.png" id="1"]
+
+[resource]
+albedo_texture = ExtResource("1")
+texture_filter = 0

@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c3585vi1br014"]
+
+[ext_resource type="Texture2D" uid="uid://bee8eglg5ngqv" path="res://assets/models/props/buildings/base-houses/kpp/Material.001.png" id="1"]
+
+[resource]
+resource_name = "Material.001"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.4
+texture_filter = 0

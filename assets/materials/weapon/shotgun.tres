@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://ccg8s30pdbari"]
+
+[ext_resource type="Texture2D" uid="uid://bwdhn3p21evqd" path="res://assets/materials/weapon/shotgun.png" id="1"]
+
+[resource]
+resource_name = "shotgun"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

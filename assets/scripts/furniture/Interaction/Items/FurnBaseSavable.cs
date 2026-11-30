@@ -1,7 +1,7 @@
 using System;
 using Godot.Collections;
 
-public class FurnBaseSavable : FurnBase, ISavable
+public partial class FurnBaseSavable : FurnBase, ISavable
 {
     public Dictionary GetSaveData()
     {
@@ -13,7 +13,7 @@ public class FurnBaseSavable : FurnBase, ISavable
 
     public void LoadData(Dictionary data)
     {
-        bool open = Convert.ToBoolean(data["open"]);
+        bool open = data["open"].AsBool();
         if (open)
         {
             LoadOpenTrue(false);

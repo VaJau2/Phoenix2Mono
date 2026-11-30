@@ -1,7 +1,7 @@
 using Godot;
 using Godot.Collections;
 
-public class PlayerWeapons : CollisionShape
+public partial class PlayerWeapons : CollisionShape3D
 {
     private Global global;
     private const float SHAKE_SPEED = 2f;
@@ -28,12 +28,12 @@ public class PlayerWeapons : CollisionShape
 
     //--эффекты и анимания выстрела
     public ItemIcon TempAmmoButton { get; private set; }
-    public Spatial TempWeapon { get; private set; }
+    public Node3D TempWeapon { get; private set; }
     
     private AnimationPlayer gunAnim;
-    private Spatial gunLight;
-    private Spatial gunFire;
-    private Particles gunSmoke;
+    private Node3D gunLight;
+    private Node3D gunFire;
+    private GpuParticles3D gunSmoke;
     private PackedScene gunParticlesPrefab;
     private Node particlesParent;
     private WeaponShellSpawner shellSpawner;
@@ -44,8 +44,8 @@ public class PlayerWeapons : CollisionShape
 
     //--звуки-------------
     private AudioStreamPlayer audiShoot;
-    private AudioStreamSample tryShootSound;
-    private AudioStreamSample shootSound;
+    private AudioStreamWav tryShootSound;
+    private AudioStreamWav shootSound;
 
     private EnemiesManager enemiesManager;
 
@@ -65,12 +65,12 @@ public class PlayerWeapons : CollisionShape
         particlesParent = GetNode("/root/Main/Scene");
 
         audiShoot = GetNode<AudioStreamPlayer>("../sound/audi_shoot");
-        tryShootSound = GD.Load<AudioStreamSample>("res://assets/audio/guns/TryShoot.wav");
+        tryShootSound = GD.Load<AudioStreamWav>("res://assets/audio/guns/TryShoot.wav");
 
         enemiesManager = player.GetNode<EnemiesManager>("/root/Main/Scene/npc");
     }
     
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (!global.paused && player.Health > 0 && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
@@ -82,13 +82,13 @@ public class PlayerWeapons : CollisionShape
                     RotationDegrees = player.RotationHelper.RotationDegrees;
                 }
 
-                if (Input.IsMouseButtonPressed(1) && cooldown <= 0)
+                if (Input.IsMouseButtonPressed(MouseButton.Left) && cooldown <= 0)
                 {
                     if (!onetimeShoot) HandleShoot();
                 }
             }
 
-            if (cooldown > 0) cooldown -= delta;
+            if (cooldown > 0) cooldown -= (float)delta;
         }
     }
     
@@ -100,23 +100,23 @@ public class PlayerWeapons : CollisionShape
 
         //грузим статистику оружия
         tempWeaponStats = weaponData;
-        isPistol = weaponData.Contains("isPistol");
+        isPistol = weaponData.ContainsKey("isPistol");
         Disabled = !isPistol || global.playerRace == Race.Unicorn;
 
         var shootSoundPath = "res://assets/audio/guns/shoot/" + weaponCode + ".wav";
         shootSound = ResourceLoader.Exists(shootSoundPath)
-            ? GD.Load<AudioStreamSample>(shootSoundPath)
+            ? GD.Load<AudioStreamWav>(shootSoundPath)
             : null;
 
         //вытаскиваем родительский нод из игрока
-        Spatial tempParent = player.GetWeaponParent(isPistol);
+        Node3D tempParent = player.GetWeaponParent(isPistol);
 
         //отправляем префаб туда
-        var weapon = weaponPrefab.Instance();
+        var weapon = weaponPrefab.Instantiate();
         tempParent.AddChild(weapon);
 
         //сохраняем его для будущих перемещений по нодам
-        TempWeapon = (Spatial)weapon;
+        TempWeapon = (Node3D)weapon;
         LoadNewAmmo();
         LoadGunEffects();
 
@@ -129,8 +129,6 @@ public class PlayerWeapons : CollisionShape
         player.SetWeaponOn(isPistol);
         GunOn = true;
     }
-    
-    
 
     // Просто очищает модельку оружия
     // использовать его как метод для снятия всего оружия нельзя
@@ -152,8 +150,8 @@ public class PlayerWeapons : CollisionShape
         //если сменился вид, моделька перемещается в новый нод
         if (GunOn && isPistol)
         {
-            Spatial oldParent = (Spatial)TempWeapon.GetParent();
-            Spatial newParent = player.GetWeaponParent(isPistol);
+            Node3D oldParent = (Node3D)TempWeapon.GetParent();
+            Node3D newParent = player.GetWeaponParent(isPistol);
 
             if (oldParent != newParent)
             {
@@ -180,7 +178,7 @@ public class PlayerWeapons : CollisionShape
     {
         Dictionary itemData = ItemJSON.GetItemData(ammoType);
         string path = "res://assets/textures/interface/icons/items/" + itemData["icon"] + ".png";
-        StreamTexture newIcon = GD.Load<StreamTexture>(path);
+        CompressedTexture2D newIcon = GD.Load<CompressedTexture2D>(path);
         ammoIcon.SetIcon(newIcon);
     }
 
@@ -241,7 +239,7 @@ public class PlayerWeapons : CollisionShape
     
     public float GetStatsFloat(string statsName) => Global.ParseFloat(tempWeaponStats[statsName].ToString());
 
-    public bool IsShootingWeapon => tempWeaponStats.Contains("ammoType");
+    public bool IsShootingWeapon => tempWeaponStats.ContainsKey("ammoType");
 
     private void LoadGunEffects()
     {
@@ -254,15 +252,15 @@ public class PlayerWeapons : CollisionShape
             gunAnim = null;
         }
 
-        gunLight = TempWeapon.GetNodeOrNull<Spatial>("light");
-        gunFire = TempWeapon.GetNodeOrNull<Spatial>("fire");
-        gunSmoke = TempWeapon.GetNodeOrNull<Particles>("smoke");
+        gunLight = TempWeapon.GetNodeOrNull<Node3D>("light");
+        gunFire = TempWeapon.GetNodeOrNull<Node3D>("fire");
+        gunSmoke = TempWeapon.GetNodeOrNull<GpuParticles3D>("smoke");
         shellSpawner = TempWeapon.GetNodeOrNull<WeaponShellSpawner>("shells");
     }
 
     private Vector3 SetRotX(Vector3 origin, float newRotX)
     {
-        origin.x = newRotX;
+        origin.X = newRotX;
         return origin;
     }
 
@@ -277,10 +275,10 @@ public class PlayerWeapons : CollisionShape
                 if (tempShake < recoil)
                 {
                     tempShake += SHAKE_SPEED;
-                    Camera camera = player.GetViewport().GetCamera();
+                    Camera3D camera = player.GetViewport().GetCamera3D();
                     camera.RotationDegrees = SetRotX(
                         camera.RotationDegrees,
-                        camera.RotationDegrees.x + SHAKE_SPEED
+                        camera.RotationDegrees.X + SHAKE_SPEED
                     );
                 }
                 else
@@ -294,10 +292,10 @@ public class PlayerWeapons : CollisionShape
                 {
                     var diff = SHAKE_SPEED * SHAKE_DIFF;
                     tempShake -= diff;
-                    Camera camera = player.GetViewport().GetCamera();
+                    Camera3D camera = player.GetViewport().GetCamera3D();
                     camera.RotationDegrees = SetRotX(
                         camera.RotationDegrees,
-                        camera.RotationDegrees.x - SHAKE_SPEED * SHAKE_DIFF
+                        camera.RotationDegrees.X - SHAKE_SPEED * SHAKE_DIFF
                     );
                 }
                 else
@@ -307,21 +305,21 @@ public class PlayerWeapons : CollisionShape
                 }
             }
 
-            await player.ToSignal(player.GetTree(), "idle_frame");
+            await player.ToSignal(player.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }
 
-    private string HandleVictim(Spatial victim, int shapeID = 0)
+    public static string GetVictimMaterial(Node3D victim)
     {
         string name = null;
         switch (victim)
         {
             case Character character:
             {
-                if (character.Name.Contains("target") ||
-                    character.Name.Contains("roboEye") ||
-                    character.Name.Contains("mrGutsy") || 
-                    character.Name.Contains("assistant"))
+                if (character.Name.ToString().Contains("target") ||
+                    character.Name.ToString().Contains("roboEye") ||
+                    character.Name.ToString().Contains("mrGutsy") || 
+                    character.Name.ToString().Contains("assistant"))
                 {
                     name = "black";
                 }
@@ -329,29 +327,20 @@ public class PlayerWeapons : CollisionShape
                 {
                     name = "blood";
                 }
-
-                character.CheckShotgunShot(tempWeaponStats.Contains("isShotgun"));
-                player.MakeDamage(character, shapeID);
-                ShowCrossHitted(shapeID != 0);
                 break;
             } 
             
-            case PhysicalBone:
+            case PhysicalBone3D:
             {
                 name = "blood";
                 break;
             }
             
-            case StaticBody body:
+            case StaticBody3D body:
             {
                 if (body.PhysicsMaterialOverride != null)
                 {
                     name = MatNames.GetMatName(body.PhysicsMaterialOverride.Friction);
-
-                    if (body is BreakableObject obj)
-                    {
-                        obj.Brake(player.GetDamage());
-                    }
                 }
 
                 break;
@@ -366,6 +355,34 @@ public class PlayerWeapons : CollisionShape
 
         return name;
     }
+
+    private void HandleVictim(Node3D victim, int shapeID = 0)
+    {
+        switch (victim)
+        {
+            case Character character:
+            {
+                character.CheckShotgunShot(tempWeaponStats.ContainsKey("isShotgun"));
+                player.MakeDamage(character, shapeID);
+                ShowCrossHitted(shapeID != 0);
+                break;
+            } 
+            
+            case StaticBody3D body:
+            {
+                if (body.PhysicsMaterialOverride != null)
+                {
+
+                    if (body is BreakableObject obj)
+                    {
+                        obj.Brake(player.GetDamage());
+                    }
+                }
+
+                break;
+            }
+        }
+    }
     
     private void SpawnBullet() => SpawnBullet(Vector3.Zero);
 
@@ -373,7 +390,7 @@ public class PlayerWeapons : CollisionShape
     {
         string bullet = tempWeaponStats["bullet"].ToString();
         var bulletPrefab = GD.Load<PackedScene>("res://objects/guns/bullets/" + bullet + ".tscn");
-        Bullet newBullet = (Bullet)bulletPrefab.Instance();
+        Bullet newBullet = (Bullet)bulletPrefab.Instantiate();
         newBullet.Damage = player.GetDamage();
         newBullet.Shooter = player;
         newBullet.Timer = GetStatsFloat("shootDistance");
@@ -419,7 +436,7 @@ public class PlayerWeapons : CollisionShape
         var tempRay = player.Camera.UseRay(tempDistance);
             
         tempRay.ForceRaycastUpdate();
-        var obj = (Spatial)tempRay.GetCollider();
+        var obj = (Node3D)tempRay.GetCollider();
 
         if (obj is NPC { IsImmortal: true })
         {
@@ -441,45 +458,55 @@ public class PlayerWeapons : CollisionShape
         await global.ToTimer(0.05f);
         
         // костыль для фикса дисинхронизации объекта попадания
-        obj = (Spatial)tempRay.GetCollider();
+        obj = (Node3D)tempRay.GetCollider();
 
         //обрабатываем попадания
-            
-        if (tempWeaponStats.Contains("isShotgun"))
+        if (tempWeaponStats.ContainsKey("isShotgun"))
         {
-            player.impulse = player.RotationHelper.GlobalTransform.basis.z / 2;
+            player.impulse = player.RotationHelper.GlobalTransform.Basis.Z / 2;
         }
+
+        var isBullet = tempWeaponStats.ContainsKey("bullet");
         
         if (obj != null && IsInstanceValid(obj))
         {
-            var gunParticles = (GunParticles)gunParticlesPrefab.Instance();
-            particlesParent.AddChild(gunParticles);
-            gunParticles.GlobalTransform = Global.SetNewOrigin
-            (
-                gunParticles.GlobalTransform,
-                tempRay.GetCollisionPoint()
-            );
-            
             var shapeId = tempRay.GetColliderShape();
-            var matName = "box";
-                    
-            if (tempWeaponStats.Contains("bullet"))
+
+            if (isBullet)
             {
+                //частицы и дырку создаёт сама пуля при попадании
                 SpawnBullet(tempRay.GetCollisionPoint());
             }
             else
             {
-                matName = HandleVictim(obj, shapeId);
+                var gunParticles = (GunParticles)gunParticlesPrefab.Instantiate();
+                particlesParent.AddChild(gunParticles);
+
+                gunParticles.GlobalTransform = Global.SetNewOrigin
+                (
+                    gunParticles.GlobalTransform,
+                    tempRay.GetCollisionPoint()
+                );
+
+                HandleVictim(obj, shapeId);
+                var matName = GetVictimMaterial(obj);
+                
+                if (obj is PhysicalBone3D bone)
+                {
+                    var hitPoint = tempRay.GetCollisionPoint();
+                    PlayerRagdollPusher.PushByShot(bone, hitPoint, hitPoint - tempRay.GlobalPosition,
+                        tempWeaponStats.ContainsKey("isShotgun"));
+                }
+                
+                gunParticles.StartEmitting
+                (
+                    tempRay.GetCollisionNormal(),
+                    matName,
+                    obj.Name
+                );
             }
-                    
-            gunParticles.StartEmitting
-            (
-                tempRay.GetCollisionNormal(),
-                matName,
-                obj.Name
-            );
         }
-        else if (tempWeaponStats.Contains("bullet"))
+        else if (isBullet)
         {
             SpawnBullet();
         }
@@ -491,7 +518,7 @@ public class PlayerWeapons : CollisionShape
         await global.ToTimer(0.06f);
         SetGunEffects(false);
 
-        if (!tempWeaponStats.Contains("isSilence"))
+        if (!tempWeaponStats.ContainsKey("isSilence"))
         {
             enemiesManager.LoudShoot(GetStatsInt("shootDistance") * 0.8f, player);
         }
@@ -499,14 +526,14 @@ public class PlayerWeapons : CollisionShape
         onetimeShoot = false;
             
         player.StealthBoy?.SetOff(false);
-        player.EmitSignal(nameof(Player.FireWithWeapon));
+        player.EmitSignal(Player.SignalName.FireWithWeapon);
     }
 
     private float GetTempDistance()
     {
         var tempDistance = GetStatsInt("shootDistance");
         Dictionary armorProps = player.Inventory.GetArmorProps();
-        if (armorProps.Contains("shootDistPlus"))
+        if (armorProps.ContainsKey("shootDistPlus"))
         {
             tempDistance += int.Parse(armorProps["shootDistPlus"].ToString());
         }

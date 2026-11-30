@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://63d1akpah8ej"]
+
+[ext_resource type="Texture2D" uid="uid://sn1vgn6tna2b" path="res://assets/textures/enemies/robots/m6/mrHandy-fluttershy.png" id="1"]
+
+[resource]
+resource_name = "mrHandy"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.7
+emission_enabled = true
+texture_filter = 0

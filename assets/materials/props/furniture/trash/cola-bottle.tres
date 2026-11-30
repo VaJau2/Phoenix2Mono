@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bucjmmbpl5vxy"]
+
+[ext_resource type="Texture2D" uid="uid://c32l60p36jrk" path="res://assets/textures/props/furniture/trash/cola-bottle.png" id="1"]
+
+[resource]
+resource_name = "bottle"
+transparency = 4
+albedo_texture = ExtResource("1")
+roughness = 0.4
+emission_enabled = true
+texture_filter = 0

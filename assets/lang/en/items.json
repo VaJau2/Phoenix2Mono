@@ -428,7 +428,7 @@
         "icon": "coat",
         "price": "550",
         "damageBlock": "0.5",
-        "speedDecrease": "3",
+        "speedDecrease": "1",
         "makeShy": "true",
         "sound": "coat"
     },
@@ -463,6 +463,15 @@
         "shyHeadYRot": "0.4",
         "sound": "coat"
     },
+    "maid": {
+        "name": "Maid uniform",
+        "description": "Pretty cute black dress. You definitely don't want to fight in it....",
+        "type": "armor",
+        "icon": "maid",
+        "price": "520",
+        "damageBlock": "0.1",
+        "sound": "coat"
+    },
     "powerArmor": {
         "name": "Power armor",
         "description": "Developed my MWT, turns earthponies to a walking tanks. Needs nuclear battery to work.",
@@ -470,7 +479,7 @@
         "icon": "powerArmor",
         "onlyForEarthponies": "true",
         "checkHasItem": "nucBattery",
-        "speedDecrease": "5",
+        "speedDecrease": "4",
         "price": "1500",
         "damageBlock": "0.9",
         "ignoreRadiation": "true",

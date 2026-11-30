@@ -1,7 +1,7 @@
 using Godot;
 using Godot.Collections;
 
-public class SeekArea : Area
+public partial class SeekArea : Area3D
 {
     private const float ATTACK_TIME = 3.5f;
 
@@ -18,17 +18,17 @@ public class SeekArea : Area
     private int tempEnemy;
 
     private NPC npc;
-    private RayCast ray;
+    private RayCast3D ray;
     private bool isActive = true;
     
     public override void _Ready()
     {
         npc = GetParent<NPC>();
-        ray = GetNode<RayCast>("ray");
+        ray = GetNode<RayCast3D>("ray");
         ray.AddException(npc);
     }
 
-    public override void _Process(float delta)
+    public override void _Process(double delta)
     {
         if (!isActive) return;
         
@@ -36,7 +36,7 @@ public class SeekArea : Area
         {
             //при поворотах неписей луч может идти не в ту точку, поэтому его поворот нужно сначала сбросить
             Vector3 newRayDegrees = ray.RotationDegrees;
-            newRayDegrees.y = -npc.RotationDegrees.y;
+            newRayDegrees.Y = -npc.RotationDegrees.Y;
             ray.RotationDegrees = newRayDegrees;
         }
 
@@ -93,13 +93,6 @@ public class SeekArea : Area
         //теряем противника, если не видим его
         if (!SeeCharacter(npc.tempVictim))
         {
-            if (CheckHiding())
-            {
-                //если мы прячемся, то то, что мы не 
-                //видим его, это норма
-                return;
-            }
-
             npc.SetState(SetStateEnum.Search);
         }
         else
@@ -114,6 +107,11 @@ public class SeekArea : Area
                 }
             }
         }
+    }
+    
+    private bool CheckHiding()
+    {
+        return npc.Covers is { IsHidingInCover: true } && !string.IsNullOrEmpty(npc.Weapons.WeaponCode);
     }
 
     private void UpdateDefaultState()
@@ -204,11 +202,6 @@ public class SeekArea : Area
             {
                 if (character == npc.tempVictim)
                 {
-                    if (CheckHiding())
-                    {
-                        return;
-                    }
-
                     npc.SetState(SetStateEnum.Search);
                 }
             }
@@ -246,12 +239,7 @@ public class SeekArea : Area
         return speed;
     }
 
-    private bool CheckHiding()
-    {
-        return npc.Covers is { IsHidingInCover: true } && !string.IsNullOrEmpty(npc.Weapons.WeaponCode);
-    }
-
-    private bool SeeCharacter(Character character)
+    public bool SeeCharacter(Character character)
     {
         switch (character)
         {
@@ -260,10 +248,10 @@ public class SeekArea : Area
                 return false;
         }
 
-        var charPos = character.GlobalTransform.origin;
-        charPos.y += 0.5f;
-        var dir = charPos - ray.GlobalTransform.origin;
-        ray.CastTo = dir;
+        var charPos = character.GlobalTransform.Origin;
+        charPos.Y += 0.5f;
+        var dir = charPos - ray.GlobalTransform.Origin;
+        ray.TargetPosition = dir;
         return ray.GetCollider() == character;
     }
 }

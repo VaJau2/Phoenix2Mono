@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bdkrngdhhploi"]
+
+[ext_resource type="Texture2D" uid="uid://cfi7d2x5shlgo" path="res://assets/materials/player/cloth/skirt.png" id="1"]
+
+[resource]
+resource_name = "skirt"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

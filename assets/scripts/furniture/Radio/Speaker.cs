@@ -1,6 +1,6 @@
 using Godot;
 
-public class Speaker : RadioBase
+public partial class Speaker : RadioBase
 {
     [Export] private NodePath receiverPath;
     private Receiver receiver;
@@ -19,15 +19,15 @@ public class Speaker : RadioBase
         
         if (receiver != null)
         {
-            receiver.Connect(nameof(ChangeOnline), this, nameof(OnChangeOnline));
-            receiver.Connect(nameof(Receiver.ChangeMusicEvent), this, nameof(OnChangeMusic));
-            receiver.Connect(nameof(Receiver.ChangeNoiseEvent), this, nameof(OnChangeNoise));
+            receiver.Connect(SignalName.ChangeOnline, new Callable(this, nameof(OnChangeOnline)));
+            receiver.Connect(Receiver.SignalName.ChangeMusicEvent, new Callable(this, nameof(OnChangeMusic)));
+            receiver.Connect(Receiver.SignalName.ChangeNoiseEvent, new Callable(this, nameof(OnChangeNoise)));
             OnChangeNoise(receiver.NoisePlayer.Stream);
             OnChangeMusic(receiver.MusicPlayer.Stream);
         }
         else
         {
-            warningManager.Connect(nameof(WarningManager.StartMessageEvent), this, nameof(OnChangeMusic));
+            warningManager.Connect(WarningManager.SignalName.StartMessageEvent, new Callable(this, nameof(OnChangeMusic)));
         }
     }
 
@@ -46,9 +46,17 @@ public class Speaker : RadioBase
         
         if (receiver != null)
         {
-            if (receiver.MusicPlayer.Playing) MusicPlayer.Play(receiver.Radiostation.timer);
+            if (receiver.MusicPlayer.Playing) PlayReceiverMusic();
             else MusicPlayer.Stop();
         }
+    }
+
+    //песня станции — через станцию для синхронизации (B-42)
+    private void PlayReceiverMusic()
+    {
+        var station = receiver.Radiostation;
+        if (MusicPlayer.Stream == station.song) station.PlaySong(MusicPlayer, station.timer);
+        else MusicPlayer.Play(station.timer);
     }
     
     private void OnChangeMusic(AudioStream stream)
@@ -63,14 +71,14 @@ public class Speaker : RadioBase
         
         if (receiver != null)
         {
-            MusicPlayer.Play(receiver.Radiostation.timer);
+            PlayReceiverMusic();
         }
     }
 
     private void OnChangeNoise(AudioStream stream)
     {
-        noiseDb = receiver.NoisePlayer.UnitDb;
-        NoisePlayer.UnitDb = noiseDb;
+        noiseDb = receiver.NoisePlayer.VolumeDb;
+        NoisePlayer.VolumeDb = noiseDb;
         NoisePlayer.Stream = stream;
 
         if (receiver.NoisePlayer.Playing) NoisePlayer.Play();

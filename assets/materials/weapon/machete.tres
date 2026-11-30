@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dj4mt76flsw3e"]
+
+[ext_resource type="Texture2D" uid="uid://devwoi31vvn35" path="res://assets/materials/weapon/machete.png" id="1"]
+
+[resource]
+resource_name = "machete"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+roughness = 0.5
+emission_enabled = true
+texture_filter = 0

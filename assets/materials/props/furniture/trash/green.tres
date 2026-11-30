@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bgf3wdxokig8t"]
+
+[resource]
+resource_name = "green"
+cull_mode = 2
+albedo_color = Color(0.0665532, 0.319993, 0.0775925, 1)
+metallic = 0.4
+roughness = 0.9
+emission_enabled = true
+texture_filter = 0

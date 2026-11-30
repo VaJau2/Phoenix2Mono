@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d23v8wk2kxe21"]
+
+[ext_resource type="Texture2D" uid="uid://d1pwat0col06w" path="res://assets/textures/props/furniture/beds/bed2.png" id="1"]
+
+[resource]
+resource_name = "bed"
+cull_mode = 2
+albedo_texture = ExtResource("1")
+metallic_specular = 0.2
+roughness = 0.91
+emission_enabled = true
+texture_filter = 0

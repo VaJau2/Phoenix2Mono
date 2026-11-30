@@ -2,7 +2,7 @@ using System;
 using Godot;
 using Godot.Collections;
 
-public abstract class Character : KinematicBody, ISavable
+public abstract partial class Character : CharacterBody3D, ISavable
 {
     public const string IDLE_ANIM = "Idle";
     public const string IDLE_ANIM1 = "Idle1";
@@ -11,29 +11,33 @@ public abstract class Character : KinematicBody, ISavable
     [Export] public float BaseSpeed = 8; //скорость берется каждый кадр, поэтому применяется сразу
     public BaseMovingController MovingController;
     
-    public int Health { get; protected set; }
+    public int Health { get; private set; }
     public int HealthMax;
     public float BaseDamageBlock; //от 0 до 1, процентное блокирование
     public int BaseDamage;
     public int BaseRecoil;
 
-    public Vector3 Velocity;
+    //своё поле скрывает свойство CharacterBody3D.Velocity: его меняют по компонентам (Velocity.X = ...),
+    //а в движок скорость передаётся в MoveAndSlideVelocity
+    public new Vector3 Velocity;
     public Vector3 impulse;
-    public bool MayMove { get; protected set; } = true;
+    public bool MayMove { get; private set; } = true;
+
+    protected bool IsDead;
         
     [Signal]
-    public delegate void TakenDamage();
+    public delegate void TakenDamageEventHandler();
     [Signal]
-    public delegate void Die();
+    public delegate void DieEventEventHandler();
     
     [Signal]
-    public delegate void ChangeMayMove();
+    public delegate void ChangeMayMoveEventHandler();
     
     [Signal]
-    public delegate void IsCame();
+    public delegate void IsCameEventHandler();
     
     [Signal]
-    public delegate void DoorTeleporting(Spatial doorTeleport);
+    public delegate void DoorTeleportingEventHandler(Node3D doorTeleport);
 
     public override void _Ready()
     {
@@ -45,10 +49,9 @@ public abstract class Character : KinematicBody, ISavable
         Health = HealthMax = newHealth;
     }
     
-    public virtual float GetDamageBlock() => BaseDamageBlock;
+    protected virtual float GetDamageBlock() => BaseDamageBlock;
     public virtual float GetSpeed()  => BaseSpeed;
     public virtual int GetDamage() => BaseDamage;
-    public virtual int GetRecoil() => BaseRecoil;
 
     public void DecreaseHealth(int decrease) 
     {
@@ -58,13 +61,20 @@ public abstract class Character : KinematicBody, ISavable
 
     public virtual void TakeDamage(Character damager, int damage, int shapeID = 0)
     {
-        EmitSignal(nameof(TakenDamage));
+        EmitSignal(SignalName.TakenDamage);
         damage -= (int)(damage * GetDamageBlock());
         DecreaseHealth(damage);
-        if (Health <= 0)
+        
+        if (Health <= 0 && !IsDead)
         {
-            EmitSignal(nameof(Die));
+            Die(damager, shapeID);
         }
+    }
+
+    protected virtual void Die(Character damager, int shapeID = 0)
+    {
+        IsDead = true;
+        EmitSignal(SignalName.DieEvent);
     }
     
     public virtual void CheckShotgunShot(bool isShotgun) {}
@@ -79,6 +89,18 @@ public abstract class Character : KinematicBody, ISavable
         victim.TakeDamage(this, GetDamage(), shapeID);
     }
     
+    //аналог MoveAndSlide(Velocity, Vector3.Up, stopOnSlope, maxSlides) из Godot 3,
+    //возвращает скорость после столкновений
+    public Vector3 MoveAndSlideVelocity(bool stopOnSlope, int maxSlides = 4)
+    {
+        base.Velocity = Velocity;
+        UpDirection = Vector3.Up;
+        FloorStopOnSlope = stopOnSlope;
+        MaxSlides = maxSlides;
+        MoveAndSlide();
+        return base.Velocity;
+    }
+
     public void HandleImpulse() 
     {
         if (impulse.Length() > 0)
@@ -95,15 +117,15 @@ public abstract class Character : KinematicBody, ISavable
         if (MayMove == value) return;
         
         MayMove = value;
-        EmitSignal(nameof(ChangeMayMove));
+        EmitSignal(SignalName.ChangeMayMove);
     }
 
     public void TeleportToDoor(IDoorTeleport doorTeleport)
     {
-        GlobalTranslation = doorTeleport.TeleportPos.GlobalTranslation;
+        GlobalPosition = doorTeleport.TeleportPos.GlobalPosition;
         GlobalRotation = doorTeleport.TeleportPos.GlobalRotation;
         
-        EmitSignal(nameof(DoorTeleporting), doorTeleport);
+        EmitSignal(SignalName.DoorTeleporting, doorTeleport as Node3D);
     }
 
     // Метод должен будет использоваться во время сохранения, когда игра проходит по всем Character
@@ -111,7 +133,7 @@ public abstract class Character : KinematicBody, ISavable
     {
         var savingData = new Dictionary
         {
-            { "pos", GlobalTranslation },
+            { "pos", GlobalPosition },
             { "rot", GlobalRotation },
             { "health", Health }
         };
@@ -123,9 +145,9 @@ public abstract class Character : KinematicBody, ISavable
     public virtual void LoadData(Dictionary data)
     {
         var oldScale = Scale;
-        GlobalTranslation = data["pos"].ToString().ParseToVector3();
+        GlobalPosition = data["pos"].ToString().ParseToVector3();
         GlobalRotation = data["rot"].ToString().ParseToVector3();
         Scale = oldScale;
-        Health = Convert.ToInt32(data["health"]);
+        Health = data["health"].AsInt32();
     }
 }

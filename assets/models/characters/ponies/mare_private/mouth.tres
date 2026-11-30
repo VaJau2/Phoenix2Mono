@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dexnxlfycwm5q"]
+
+[ext_resource type="Texture2D" uid="uid://cu5y7rr3u5l7h" path="res://assets/materials/characters/private_mare/mouth.png" id="1"]
+
+[resource]
+resource_name = "mouth"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1")
+texture_filter = 0

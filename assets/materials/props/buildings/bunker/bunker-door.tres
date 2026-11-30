@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dl02ivwtcsj2d"]
+
+[ext_resource type="Texture2D" uid="uid://cay0kt4m87kp5" path="res://assets/textures/props/buildings/bunker/bunker-door.png" id="1"]
+
+[resource]
+resource_name = "bunker-door"
+albedo_texture = ExtResource("1")
+metallic = 0.4
+roughness = 0.7
+emission_enabled = true
+texture_filter = 0

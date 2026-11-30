@@ -7,7 +7,7 @@ using Godot.Collections;
 
 //работает в нескольких режимах
 //которые реализованы через TerminalMode
-public class Terminal : StaticBody, IMenu, IInteractable
+public partial class Terminal : StaticBody3D, IMenu, IInteractable
 {
     //при открытии инвентаря, включенный терминал переходит на фон, но не закрывается
     public bool mustBeClosed => false;
@@ -54,7 +54,7 @@ public class Terminal : StaticBody, IMenu, IInteractable
         var saveNode =  GetNode<SaveNode>("/root/Main/SaveNode");
         var messages = GetNode<Messages>("/root/Main/Scene/canvas/messages");
         if (saveNode == null || messages == null) return;
-        if (saveNode.SavedVariables.Contains("terminalHint")) return;
+        if (saveNode.SavedVariables.ContainsKey("terminalHint")) return;
         
         messages.ShowMessage("5", "hints", 3.5f);
         saveNode.SavedVariables["terminalHint"] = true;
@@ -69,7 +69,7 @@ public class Terminal : StaticBody, IMenu, IInteractable
     {
         //закрытие терминала нужно переместить в конец кадра
         //тк инвентарь проверяется на открытие сразу после закрытия терминала
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         MenuManager.CloseMenu(this);
     }
 
@@ -77,7 +77,7 @@ public class Terminal : StaticBody, IMenu, IInteractable
     {
         mode.ClearOutput();
         mode = newMode;
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         mode.LoadMode();
     }
 
@@ -93,7 +93,7 @@ public class Terminal : StaticBody, IMenu, IInteractable
         }
         
         mode = new TerminalUsualMode(this);
-        await ToSignal(GetTree(), "idle_frame");
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         mode.LoadMode();
     }
 
