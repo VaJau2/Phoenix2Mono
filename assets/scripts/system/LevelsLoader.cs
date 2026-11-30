@@ -19,6 +19,7 @@ public partial class LevelsLoader : Node
 	private PackedScene deathMenuPrefab;
 	private bool mainMenuOn = true;
 	private string loadingPath; //путь уровня, который сейчас грузится в фоне
+	private const long NO_GC_REGION_BYTES = 64L * 1024 * 1024; //запас памяти .NET на Instantiate уровня (B-16)
 
 	[Signal]
 	public delegate void LevelLoadedEventHandler();
@@ -294,6 +295,37 @@ public partial class LevelsLoader : Node
 		currentLoading = null;
 	}
 	
+	//финализатор .NET, сработавший во время Instantiate, ломает обёртки ресурсов (B-16):
+	//старые обёртки уничтожаются заранее, на время самого Instantiate сборка мусора запрещена
+	private static Node InstantiateWithoutGc(PackedScene scene)
+	{
+		System.GC.Collect();
+		System.GC.WaitForPendingFinalizers();
+
+		var noGc = false;
+		try
+		{
+			noGc = System.GC.TryStartNoGCRegion(NO_GC_REGION_BYTES);
+		}
+		catch (System.Exception e)
+		{
+			GD.PushWarning($"LevelsLoader: NoGCRegion не включён: {e.Message}");
+		}
+
+		try
+		{
+			return scene.Instantiate();
+		}
+		finally
+		{
+			//если памяти не хватило, сборка уже прошла и режим закончился сам
+			if (noGc && System.Runtime.GCSettings.LatencyMode == System.Runtime.GCLatencyMode.NoGCRegion)
+			{
+				System.GC.EndNoGCRegion();
+			}
+		}
+	}
+
 	public override void _Process(double delta)
 	{
 		if (loadingPath == null)
@@ -308,8 +340,8 @@ public partial class LevelsLoader : Node
 			var resource = (PackedScene)ResourceLoader.LoadThreadedGet(loadingPath);
 			loadingPath = null;
 
-			var newScene = resource.Instantiate();
-			
+			var newScene = InstantiateWithoutGc(resource);
+
 			if (loadSavedData)
 			{
 				LoadLevelData(newScene);

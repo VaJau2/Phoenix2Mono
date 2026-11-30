@@ -144,19 +144,14 @@ public partial class PlayerLegs : Node
     {
         if (Player == null) return;
 
-        bool playerRunningFlying = false;
-
-        switch (global.playerRace)
+        //по типу игрока, а не по global.playerRace: при загрузке сохранения с другой расой
+        //раса меняется раньше, чем удаляется старый игрок
+        bool playerRunningFlying = Player switch
         {
-            case Race.Pegasus:
-                var pegasus = Player as Player_Pegasus;
-                playerRunningFlying = pegasus.IsFlying;
-                break;
-            case Race.Earthpony:
-                var earthpony = Player as Player_Earthpony;
-                playerRunningFlying = earthpony.IsRunning;
-                break;
-        }
+            Player_Pegasus pegasus => pegasus.IsFlying,
+            Player_Earthpony earthpony => earthpony.IsRunning,
+            _ => false
+        };
 
         if (!Player.IsHitting && Player.MayMove && !playerRunningFlying)
         {

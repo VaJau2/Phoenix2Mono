@@ -60,13 +60,25 @@ public partial class GunParticles : Node3D
             parts.Emitting = true;
         }
 
+        HandleHole(direction, materialName, objName);
+
+        deleteParts = true;
+        deleteSelf = true;
+    }
+
+    private void HandleHole(Vector3 direction, string materialName, string objName = "")
+    {
         var hole = GetNode<Node3D>("hole");
 
-        if (!string.IsNullOrEmpty(materialName)
-            && materialName != "blood"
+        if (string.IsNullOrEmpty(materialName) || string.IsNullOrEmpty(objName))
+        {
+            hole.Visible = false;
+            return;
+        }
+
+        if (materialName != "blood"
             && materialName != "glass"
             && materialName != "black"
-            && !string.IsNullOrEmpty(objName)
             && !objName.Contains("Physical Bone")
             && !objName.Contains("door")
             && !objName.Contains("box"))
@@ -77,13 +89,10 @@ public partial class GunParticles : Node3D
             }
 
             hole.Position += (direction / 15);
-        }
-        else
-        {
-            hole.Visible = false;
-        }
 
-        deleteParts = true;
-        deleteSelf = true;
+            return;
+        }
+        
+        hole.Visible = false;
     }
 }

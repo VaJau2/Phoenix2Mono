@@ -309,7 +309,7 @@ public partial class PlayerWeapons : CollisionShape3D
         }
     }
 
-    private string HandleVictim(Node3D victim, int shapeID = 0)
+    public static string GetVictimMaterial(Node3D victim)
     {
         string name = null;
         switch (victim)
@@ -327,10 +327,6 @@ public partial class PlayerWeapons : CollisionShape3D
                 {
                     name = "blood";
                 }
-
-                character.CheckShotgunShot(tempWeaponStats.ContainsKey("isShotgun"));
-                player.MakeDamage(character, shapeID);
-                ShowCrossHitted(shapeID != 0);
                 break;
             } 
             
@@ -345,11 +341,6 @@ public partial class PlayerWeapons : CollisionShape3D
                 if (body.PhysicsMaterialOverride != null)
                 {
                     name = MatNames.GetMatName(body.PhysicsMaterialOverride.Friction);
-
-                    if (body is BreakableObject obj)
-                    {
-                        obj.Brake(player.GetDamage());
-                    }
                 }
 
                 break;
@@ -363,6 +354,34 @@ public partial class PlayerWeapons : CollisionShape3D
         }
 
         return name;
+    }
+
+    private void HandleVictim(Node3D victim, int shapeID = 0)
+    {
+        switch (victim)
+        {
+            case Character character:
+            {
+                character.CheckShotgunShot(tempWeaponStats.ContainsKey("isShotgun"));
+                player.MakeDamage(character, shapeID);
+                ShowCrossHitted(shapeID != 0);
+                break;
+            } 
+            
+            case StaticBody3D body:
+            {
+                if (body.PhysicsMaterialOverride != null)
+                {
+
+                    if (body is BreakableObject obj)
+                    {
+                        obj.Brake(player.GetDamage());
+                    }
+                }
+
+                break;
+            }
+        }
     }
     
     private void SpawnBullet() => SpawnBullet(Vector3.Zero);
@@ -442,48 +461,52 @@ public partial class PlayerWeapons : CollisionShape3D
         obj = (Node3D)tempRay.GetCollider();
 
         //обрабатываем попадания
-            
         if (tempWeaponStats.ContainsKey("isShotgun"))
         {
             player.impulse = player.RotationHelper.GlobalTransform.Basis.Z / 2;
         }
+
+        var isBullet = tempWeaponStats.ContainsKey("bullet");
         
         if (obj != null && IsInstanceValid(obj))
         {
-            var gunParticles = (GunParticles)gunParticlesPrefab.Instantiate();
-            particlesParent.AddChild(gunParticles);
-            gunParticles.GlobalTransform = Global.SetNewOrigin
-            (
-                gunParticles.GlobalTransform,
-                tempRay.GetCollisionPoint()
-            );
-            
             var shapeId = tempRay.GetColliderShape();
-            var matName = "box";
-                    
-            if (tempWeaponStats.ContainsKey("bullet"))
+
+            if (isBullet)
             {
+                //частицы и дырку создаёт сама пуля при попадании
                 SpawnBullet(tempRay.GetCollisionPoint());
             }
             else
             {
-                matName = HandleVictim(obj, shapeId);
+                var gunParticles = (GunParticles)gunParticlesPrefab.Instantiate();
+                particlesParent.AddChild(gunParticles);
+
+                gunParticles.GlobalTransform = Global.SetNewOrigin
+                (
+                    gunParticles.GlobalTransform,
+                    tempRay.GetCollisionPoint()
+                );
+
+                HandleVictim(obj, shapeId);
+                var matName = GetVictimMaterial(obj);
+                
                 if (obj is PhysicalBone3D bone)
                 {
                     var hitPoint = tempRay.GetCollisionPoint();
                     PlayerRagdollPusher.PushByShot(bone, hitPoint, hitPoint - tempRay.GlobalPosition,
                         tempWeaponStats.ContainsKey("isShotgun"));
                 }
+                
+                gunParticles.StartEmitting
+                (
+                    tempRay.GetCollisionNormal(),
+                    matName,
+                    obj.Name
+                );
             }
-                    
-            gunParticles.StartEmitting
-            (
-                tempRay.GetCollisionNormal(),
-                matName,
-                obj.Name
-            );
         }
-        else if (tempWeaponStats.ContainsKey("bullet"))
+        else if (isBullet)
         {
             SpawnBullet();
         }
